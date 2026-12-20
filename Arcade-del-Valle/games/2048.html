@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2048</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;place-items:center;background:#0b2e22;padding:12px}
+.bd{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px;border-radius:18px;background:#1d6a4f;width:min(100%,calc(100vh - 170px),520px);aspect-ratio:1}
+.cell{border-radius:12px;background:#ffffff14;display:grid;place-items:center;font-weight:800;font-size:clamp(20px,6vw,40px);color:#0b2e22;transition:transform .08s}
+.cell.n{animation:pop .15s}
+@keyframes pop{from{transform:scale(.6)}}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r"><small data-t="Une fichas iguales|Merge equal tiles">Une fichas iguales</small></div></div>
+<div class="stage" id="st"><div class="bd" id="bd"></div><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('2048');
+G.prog=()=>score;
+const bd=document.getElementById('bd'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const C={};[2,4,8,16,32,64,128,256,512,1024,2048].forEach((v,i)=>C[v]=K.tiles[i]);bd.style.background=K.board;
+const light=h=>{const n=parseInt(h.slice(1,7),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>165};
+let b,score,best=G.best('2048-best'),busy=false,fresh=new Set(),playing=false;
+bd.innerHTML=Array.from({length:16},()=>'<div class="cell"></div>').join('');const cells=[...bd.children];
+function add(){const e=b.map((v,i)=>v?-1:i).filter(i=>i>=0);if(!e.length)return;const i=e[Math.floor(Math.random()*e.length)];b[i]=Math.random()<.9?2:4;fresh.add(i)}
+function render(){cells.forEach((c,i)=>{const v=b[i];c.textContent=v||'';c.style.background=v?(C[v]||'#111'):'';c.style.color=v&&light(C[v]||'#111111')?'#0b2e22':'#fff';c.style.fontSize=v>=1024?'clamp(16px,4.5vw,30px)':'';c.classList.toggle('n',fresh.has(i));});fresh.clear();$('sc').textContent=score;$('bs').textContent=best}
+const LINES={l:[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15]]};
+LINES.r=LINES.l.map(a=>[...a].reverse());LINES.u=[0,1,2,3].map(c=>[c,c+4,c+8,c+12]);LINES.d=LINES.u.map(a=>[...a].reverse());
+let hist=null;
+function move(d){if(!playing)return;let moved=false;const pb=[...b],ps=score;
+  for(const L of LINES[d]){const v=L.map(i=>b[i]).filter(Boolean),o=[];for(let i=0;i<v.length;i++){if(v[i]===v[i+1]){o.push(v[i]*2);score+=v[i]*2;i++}else o.push(v[i])}
+    while(o.length<4)o.push(0);L.forEach((idx,k)=>{if(b[idx]!==o[k])moved=true;b[idx]=o[k]})}
+  if(moved){hist=[pb,ps];add();G.beep(330+Math.log2(Math.max(...b))*40,.05);if(score>best){best=score;G.save('2048-best',best)}render();if(!canMove())over()}}
+function canMove(){if(b.includes(0))return true;for(let i=0;i<16;i++){if(i%4<3&&b[i]===b[i+1])return true;if(i<12&&b[i]===b[i+4])return true}return false}
+function start(){b=Array(16).fill(0);score=0;hist=null;add();add();playing=true;render();
+  G.powers([{id:'undo',ic:'↩',n:['Deshacer','Undo'],c:3,fn:()=>{if(!hist||!playing)return false;[b,score]=[hist[0],hist[1]];hist=null;render()}},
+    {id:'bomb',ic:'💣',n:['Quitar los 2','Clear the 2s'],c:1,fn:()=>{if(!playing||!b.includes(2))return false;b=b.map(v=>v===2?0:v);if(!b.some(Boolean))add();hist=null;G.flash(G.t('¡Adiós a los 2!','Bye-bye 2s!'));render()}}])}
+function over(){playing=false;const mx=Math.max(...b);G.report('2048',{s:score,m:mx});
+  setTimeout(()=>G.show(ov,{title:G.t('¡Sin movimientos!','No moves left!'),num:score,line:G.recLine(score>=best&&score>0,best),text:G.t(`Tu ficha más alta: ${mx}`,`Your highest tile: ${mx}`)},start),400)}
+const KEYS={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'u',w:'u',W:'u',ArrowDown:'d',s:'d',S:'d'};
+addEventListener('keydown',e=>{if(KEYS[e.key]){e.preventDefault();move(KEYS[e.key])}});
+let sx,sy;st.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+st.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.max(Math.abs(dx),Math.abs(dy))<30)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'))});
+start();playing=false;
+G.show(ov,{title:'2048',text:G.t('Desliza o usa las flechas para mover todas las fichas. Cuando dos fichas iguales chocan, se unen. ¡Intenta llegar a 2048!','Swipe or use the arrow keys to move all tiles. When two equal tiles touch, they merge. Try to reach 2048!'),btn:G.t('¡Jugar!','Play!')},()=>{playing=true});
+}
+</script>
+</body></html>

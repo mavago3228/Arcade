@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carreras</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big"><span style="color:var(--pink)" id="lv">♥♥♥</span><small><span id="kmh">0</span> km/h</small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('carreras');
+G.prog=()=>score();
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const H=680,V=G.fit(st,cv,H),L=4,PY=H-120,TCOL=['#2fb3d8','#3fbf6a','#8a6cff','#ff7a2e','#f4fbe9','#ffc23d'];
+let S,state='menu',last=0,best=G.best('carreras-best');
+const rw=()=>Math.min(V.W*.86,440),rx=()=>V.W/2-rw()/2,lx=i=>rx()+rw()/L*(i+.5);
+function reset(){S={lane:1,x:lx(1),sp:320,dist:0,coins:0,lives:3,inv:0,shield:0,turbo:0,objs:[],next:200,road:0,t:0}}
+reset();
+const score=()=>Math.floor(S.dist/10)+S.coins*10;
+function steer(d){if(state!=='play')return;S.lane=Math.max(0,Math.min(L-1,S.lane+d));G.beep(400,.03,'triangle',.03)}
+function spawn(){const r=Math.random(),free=[0,1,2,3].sort(()=>Math.random()-.5);const n=Math.random()<Math.min(.55,.15+S.dist/40000)?2:1;
+  for(let i=0;i<n;i++)S.objs.push({k:'car',lane:free[i],y:-80,c:TCOL[Math.floor(Math.random()*TCOL.length)],sp:.35+Math.random()*.3});
+  const fl=free[n];if(fl!=null){const q=Math.random();if(S.lives<3&&q<.1)S.objs.push({k:'heart',lane:fl,y:-60});else if(q<.17)S.objs.push({k:'shield',lane:fl,y:-60});else if(q<.7)for(let j=0;j<3;j++)S.objs.push({k:'coin',lane:fl,y:-60-j*50})}}
+function upd(dt){S.t+=dt;const boost=S.turbo>0?1.6:1;S.sp=Math.min(900,320+S.dist/60);const v=S.sp*boost;S.dist+=v*dt;S.road=(S.road+v*dt)%80;
+  S.x+=(lx(S.lane)-S.x)*Math.min(1,dt*14);if(S.inv>0)S.inv-=dt;if(S.shield>0)S.shield-=dt;if(S.turbo>0)S.turbo-=dt;
+  if((S.next-=v*dt)<=0){spawn();S.next=Math.max(170,330-S.dist/400)+Math.random()*140}
+  for(const o of S.objs){o.y+=v*dt*(o.k==='car'?o.sp:1);
+    if(o.got)continue;const ox=lx(o.lane);if(Math.abs(ox-S.x)<rw()/L*.62&&Math.abs(o.y-PY)<(o.k==='car'?70:40)){
+      if(o.k==='coin'){o.got=1;S.coins++;G.beep(1200,.05,'triangle',.04)}
+      else if(o.k==='heart'){o.got=1;S.lives=Math.min(3,S.lives+1);G.flash(G.t('¡Vida recuperada!','Life restored!'));G.beep(880,.15,'triangle')}
+      else if(o.k==='shield'){o.got=1;S.shield=7;G.flash(G.t('¡Escudo!','Shield!'));G.beep(880,.15,'triangle')}
+      else if(S.turbo>0||S.shield>0){o.got=1;o.fly=1;G.beep(220,.1,'square',.05)}
+      else if(S.inv<=0){o.got=1;o.fly=1;S.lives--;S.inv=1.6;G.beep(130,.35,'sawtooth',.06);if(S.lives<=0)return over()}}}
+  S.objs=S.objs.filter(o=>o.y<H+100&&!(o.got&&o.k!=='car'))}
+function car(x,y,c,dark,me){ctx.save();ctx.translate(x,y);const w=Math.min(46,rw()/L*.62),h=w*1.8;
+  ctx.fillStyle='#0004';ctx.beginPath();ctx.roundRect(-w/2+4,-h/2+6,w,h,10);ctx.fill();
+  ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,10);ctx.fill();ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(-w*.38,me?-h*.28:-h*.05,w*.76,h*.3,6);ctx.fill();
+  ctx.fillStyle='#bfe8ff';ctx.beginPath();ctx.roundRect(-w*.32,me?-h*.24:h*.0,w*.64,h*.2,4);ctx.fill();
+  ctx.fillStyle='#111';for(const sx of[-1,1])for(const sy of[-1,1])ctx.fillRect(sx*w/2-(sx>0?2:4),sy*h*.3-6,6,12);
+  ctx.fillStyle=me?'#fff6b0':'#ff5a5a';ctx.fillRect(-w*.38,me?-h/2:h/2-4,8,4);ctx.fillRect(w*.38-8,me?-h/2:h/2-4,8,4);ctx.restore()}
+function draw(){const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);ctx.fillStyle=K.grass;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#0000001a';for(let i=0;i<24;i++){const y=((i*90+S.road*1.0)%(H+90))-45;ctx.beginPath();ctx.arc((i*53)%rx(),y,10,0,7);ctx.arc(W-(i*41)%rx(),y+30,12,0,7);ctx.fill()}
+  const x0=rx(),w=rw();ctx.fillStyle=K.road;ctx.fillRect(x0,0,w,H);ctx.fillStyle='#ffffff';ctx.fillRect(x0,0,5,H);ctx.fillRect(x0+w-5,0,5,H);
+  ctx.fillStyle=K.lane;for(let i=1;i<L;i++)for(let y=-80+S.road;y<H;y+=80)ctx.fillRect(x0+w/L*i-2,y,4,44);
+  for(const o of S.objs){const ox=lx(o.lane);
+    if(o.k==='car'){ctx.save();if(o.fly){ctx.globalAlpha=.5}car(ox,o.y,o.c,'#0003');ctx.restore()}
+    else if(o.k==='coin'){ctx.fillStyle='#ffd700';ctx.beginPath();ctx.ellipse(ox,o.y,13*Math.abs(Math.cos(S.t*5))+3,14,0,0,7);ctx.fill();ctx.strokeStyle='#c9961a';ctx.lineWidth=2;ctx.stroke()}
+    else if(o.k==='heart'){const s=14;ctx.fillStyle='#ff3d7f';ctx.beginPath();ctx.moveTo(ox,o.y+s*.8);ctx.bezierCurveTo(ox-s*1.4,o.y-s*.2,ox-s*.6,o.y-s*1.2,ox,o.y-s*.4);ctx.bezierCurveTo(ox+s*.6,o.y-s*1.2,ox+s*1.4,o.y-s*.2,ox,o.y+s*.8);ctx.fill()}
+    else{ctx.fillStyle='#2fb3d8';ctx.beginPath();ctx.arc(ox,o.y,16,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 16px sans-serif';ctx.textAlign='center';ctx.fillText('◆',ox,o.y+6);ctx.textAlign='left'}}
+  if(!(S.inv>0&&Math.floor(S.inv*10)%2)){if(S.turbo>0){ctx.fillStyle='#ffc23d';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(S.x-10+i*10,PY+44);ctx.lineTo(S.x-5+i*10,PY+70+Math.random()*20);ctx.lineTo(S.x+i*10,PY+44);ctx.fill()}}
+    car(S.x,PY,K.car,K.dark,1);if(S.shield>0){ctx.strokeStyle='#8af0ff';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(S.x,PY,40,58,0,0,7);ctx.stroke()}}
+  $('sc').textContent=score();$('bs').textContent=best;$('kmh').textContent=Math.round(S.sp*(S.turbo>0?1.6:1)/4);$('lv').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(Math.max(0,3-S.lives))}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state==='play')upd(dt);else S.t+=dt;draw();requestAnimationFrame(loop)}
+function start(){reset();state='play';G.powers([{id:'turbo',ic:'🚀',n:['Turbo','Turbo'],c:2,fn:()=>{if(state!=='play'||S.turbo>0)return false;S.turbo=4;G.flash(G.t('¡Turbo! Atraviesas todo','Turbo! Nothing can stop you'))}}])}
+function over(){state='over';const s=score(),rec=s>best;if(rec){best=s;G.save('carreras-best',best)}G.report('carreras',{s});
+  G.show(ov,{title:G.t('¡Choque!','Crash!'),num:s,line:G.recLine(rec,best),text:G.t(`Recorriste ${(S.dist/1000).toFixed(1)} km y atrapaste ${S.coins} monedas.`,`You drove ${(S.dist/1000).toFixed(1)} km and grabbed ${S.coins} coins.`)},start)}
+G.show(ov,{title:G.t('Carreras','Road race'),text:G.t('Cambia de carril con las flechas, A y D, o tocando a la izquierda o a la derecha de la pantalla. Esquiva los carros, recoge monedas y atrapa corazones para recuperar vidas. El ◆ te da escudo y el 🚀 turbo te deja atravesar todo por 4 segundos.','Switch lanes with the arrows, A and D, or by tapping the left or right side of the screen. Dodge cars, grab coins and catch hearts to win back lives. The ◆ gives you a shield and the 🚀 turbo lets you smash through anything for 4 seconds.'),btn:G.t('¡Arrancar!','Go!')},start);
+st.addEventListener('pointerdown',e=>{if(e.target.closest('.ov'))return;e.preventDefault();const r=st.getBoundingClientRect();steer(e.clientX-r.left<r.width/2?-1:1)});
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key)){e.preventDefault();steer(-1)}if(['ArrowRight','d','D'].includes(e.key)){e.preventDefault();steer(1)}});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

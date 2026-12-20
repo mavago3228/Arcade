@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rompecabezas</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;place-items:center;background:var(--bg2,#0b2e22);padding:12px}
+.bd{position:relative;display:grid;gap:8px;padding:8px;border-radius:18px;background:var(--board,#1d6a4f);width:min(100%,calc(100vh - 220px),480px);aspect-ratio:1}
+.tl{border:0;border-radius:14px;font-weight:800;font-size:clamp(24px,7vw,46px);padding:0;box-shadow:inset 0 -5px 0 #0003;transition:transform .08s;color:var(--tink,#fff)}
+.tl.e{background:transparent!important;box-shadow:none;cursor:default}
+.tl.ok{outline:3px solid #ffffff55;outline-offset:-3px}
+.peek{position:absolute;inset:8px;display:grid;gap:8px;opacity:.95}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="mv">0</span> <span data-t="jugadas|moves">jugadas</span><small><span data-t="Mejor|Best">Mejor</span>: <span id="bs">—</span></small></div><div class="r big"><span id="tm">0</span> s<small id="sz"></small></div></div>
+<div class="stage"><div class="bd" id="bd"></div><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('deslizante');
+G.prog=()=>moves>0?b.filter((v,i)=>v===i+1).length:0;
+const R=document.documentElement.style;R.setProperty('--bg2',K.bg);R.setProperty('--board',K.board);R.setProperty('--tink',K.ink);
+const bd=document.getElementById('bd'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+let N=3,b,moves,t0,timer,hist,done=true;
+const key=()=>N===3?'deslizante-best':'deslizante4-best';
+function solved(){return b.every((v,i)=>v===(i===N*N-1?0:i+1))}
+function render(){bd.style.gridTemplateColumns=`repeat(${N},1fr)`;bd.innerHTML=b.map((v,i)=>v?`<button class="tl${v===i+1?' ok':''}" data-i="${i}" style="background:${K.tiles[(v-1)%K.tiles.length]}">${v}</button>`:`<button class="tl e" data-i="${i}" tabindex="-1" aria-hidden="true"></button>`).join('');
+  $('mv').textContent=moves;const bs=G.best(key());$('bs').textContent=bs||'—';$('sz').textContent=N+'×'+N}
+function slide(i){if(done)return false;const e=b.indexOf(0),er=Math.floor(e/N),ec=e%N,r=Math.floor(i/N),c=i%N;if(i===e||(r!==er&&c!==ec))return false;
+  hist.push([...b]);if(hist.length>40)hist.shift();
+  const step=r===er?(c<ec?-1:1):(r<er?-N:N);let k=e;while(k!==i){b[k]=b[k+step];k+=step}b[i]=0;moves++;G.beep(420+Math.random()*80,.04,'triangle',.04);
+  if(!t0){t0=Date.now();timer=setInterval(()=>$('tm').textContent=Math.floor((Date.now()-t0)/1000),250)}
+  render();if(solved())win();return true}
+function shuffle(){b=[...Array(N*N).keys()].map(i=>(i+1)%(N*N));let e=N*N-1,prev=-1;for(let k=0;k<(N===3?150:400);k++){const er=Math.floor(e/N),ec=e%N,o=[];if(er>0)o.push(e-N);if(er<N-1)o.push(e+N);if(ec>0)o.push(e-1);if(ec<N-1)o.push(e+1);
+  const c=o.filter(x=>x!==prev);const n=c[Math.floor(Math.random()*c.length)];b[e]=b[n];b[n]=0;prev=e;e=n}if(solved())shuffle()}
+function start(){shuffle();moves=0;t0=0;clearInterval(timer);$('tm').textContent=0;hist=[];done=false;render();
+  G.powers([{id:'peek',ic:'👁',n:['Ver solución','Peek solution'],c:2,fn:()=>{if(done||bd.querySelector('.peek'))return false;const p=document.createElement('div');p.className='peek';p.style.gridTemplateColumns=`repeat(${N},1fr)`;
+      p.innerHTML=[...Array(N*N).keys()].map(i=>i<N*N-1?`<div class="tl" style="display:grid;place-items:center;background:${K.tiles[i%K.tiles.length]}">${i+1}</div>`:'<div></div>').join('');bd.appendChild(p);setTimeout(()=>p.remove(),1600)}},
+    {id:'undo',ic:'↩',n:['Deshacer','Undo'],c:3,fn:()=>{if(done||!hist.length)return false;b=hist.pop();moves++;render()}}])}
+function win(){done=true;clearInterval(timer);const s=Math.floor((Date.now()-t0)/1000),bs=G.best(key()),rec=!bs||moves<bs;if(rec)G.save(key(),moves);G.report('deslizante',{low:N===3?moves:null,win:1,m:N});render();G.beep(880,.2);G.beep(1320,.3);
+  setTimeout(()=>G.choose(ov,{title:G.t('¡Lo armaste!','Solved!'),text:G.t(`${moves} jugadas en ${s} segundos. `,`${moves} moves in ${s} seconds. `)+(rec?G.t('¡Nuevo récord!','New record!'):'')},[[G.t('Otra vez','Play again'),start],[G.t('Cambiar tamaño','Change size'),menu]]),500)}
+function menu(){G.choose(ov,{title:G.t('Rompecabezas','Slide puzzle'),text:G.t('Ordena los números del 1 al final deslizando las fichas hacia el espacio vacío. Toca una ficha de la misma fila o columna del hueco, o usa las flechas. Poderes: 👁 ver cómo queda resuelto y ↩ deshacer.','Put the numbers in order by sliding tiles into the empty space. Tap a tile in the same row or column as the gap, or use the arrow keys. Powers: 👁 peek at the solved puzzle and ↩ undo.')},[[G.t('Fácil 3×3','Easy 3×3'),()=>{N=3;start()}],[G.t('Difícil 4×4','Hard 4×4'),()=>{N=4;start()}]])}
+bd.addEventListener('click',e=>{const t=e.target.closest('.tl');if(t&&t.dataset.i!=null)slide(+t.dataset.i)});
+addEventListener('keydown',e=>{if(done)return;const em=b.indexOf(0),er=Math.floor(em/N),ec=em%N;const m={ArrowUp:er<N-1?em+N:-1,ArrowDown:er>0?em-N:-1,ArrowLeft:ec<N-1?em+1:-1,ArrowRight:ec>0?em-1:-1}[e.key];if(m!=null){e.preventDefault();if(m>=0)slide(m)}});
+b=[...Array(9).keys()].map(i=>(i+1)%9);moves=0;render();menu();
+}
+</script>
+</body></html>

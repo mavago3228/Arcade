@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reflejos</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.pad{position:absolute;inset:0;border:0;display:grid;place-items:center;align-content:center;gap:6px;font-weight:800;color:#fff;transition:background .05s;text-align:center;padding:20px}
+.pad b{font-size:clamp(34px,8vw,64px);line-height:1.05}
+.pad span{font-size:18px}
+.wait{background:var(--wait,#e8423a)}.go2{background:var(--go,#3fbf6a)}.idle{background:var(--idle,#1d6a4f)}.early{background:#8a6cff}
+.dots{position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:10px;pointer-events:none}
+.dots i{width:14px;height:14px;border-radius:50%;background:#ffffff40}.dots i.on{background:var(--gold)}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="avg">—</span><small><span data-t="Mejor promedio|Best average">Mejor promedio</span>: <span id="bs">—</span></small></div><div class="r"><small data-t="5 intentos|5 tries">5 intentos</small></div></div>
+<div class="stage"><button class="pad idle" id="pad"><b></b><span></span></button><div class="dots" id="dots"></div><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('reflejos');
+G.prog=()=>times.filter(t=>t<450).length;
+const R=document.documentElement.style;R.setProperty('--wait',K.wait);R.setProperty('--go',K.go);R.setProperty('--idle',K.idle);
+const pad=document.getElementById('pad'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+let st='idle',times=[],tm,t0,best=G.best('reflejos-best');
+function set(c,a,b){pad.className='pad '+c;pad.querySelector('b').textContent=a;pad.querySelector('span').textContent=b}
+function dots(){$('dots').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<times.length?'on':''}"></i>`).join('');$('bs').textContent=best?best+' ms':'—';$('avg').textContent=times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length)+' ms':'—'}
+function arm(){st='wait';set('wait',G.t('Espera…','Wait…'),G.t('Toca cuando se ponga verde','Tap when it turns green'));tm=setTimeout(()=>{st='go';t0=performance.now();set('go2',G.t('¡YA!','NOW!'),'');G.beep(880,.08)},1200+Math.random()*2800)}
+function tap(){
+  if(st==='wait'){clearTimeout(tm);st='early';G.beep(150,.2,'square',.05);set('early',G.t('¡Muy pronto!','Too soon!'),G.t('Toca para repetir este intento','Tap to retry this try'));return}
+  if(st==='early'){arm();return}
+  if(st==='go'){const ms=Math.round(performance.now()-t0);times.push(ms);dots();G.beep(600,.06);
+    if(times.length<5){st='res';set('idle',ms+' ms',G.t('Toca para el siguiente','Tap for the next one'))}
+    else{st='done';const avg=Math.round(times.reduce((a,b)=>a+b,0)/5),rec=!best||avg<best;if(rec){best=avg;G.save('reflejos-best',best)}G.report('reflejos',{low:avg});dots();set('idle',avg+' ms','');
+      G.show(ov,{title:G.t('Tu promedio','Your average'),num:avg+' ms',line:G.recLine(rec,best,' ms'),text:G.t(avg<250?'¡Reflejos de colibrí!':avg<350?'¡Muy bien!':'Sigue practicando.',avg<250?'Hummingbird reflexes!':avg<350?'Great job!':'Keep practicing.')},start)}
+    return}
+  if(st==='res')arm();
+}
+function start(){times=[];dots();G.powers([{id:'redo',ic:'🔁',n:['Repetir intento','Redo try'],c:1,fn:()=>{if(st!=='res'||!times.length)return false;times.pop();dots();arm()}}]);arm()}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();tap()});
+addEventListener('keydown',e=>{if(e.key===' '&&ov.hidden){e.preventDefault();tap()}});
+set('idle','','');dots();
+G.show(ov,{title:G.t('Reflejos','Reflexes'),text:G.t('Cuando la pantalla cambie de rojo a verde, tócala lo más rápido que puedas. Son 5 intentos y cuenta tu promedio en milisegundos. Si un intento te sale mal, puedes repetirlo una vez.','When the screen turns from red to green, tap it as fast as you can. Five tries; your average in milliseconds counts. If one try goes badly, you can redo it once.'),btn:G.t('¡Jugar!','Play!')},start);
+}
+</script>
+</body></html>

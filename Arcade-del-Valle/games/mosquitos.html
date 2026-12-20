@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cazamosquitos</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big"><span style="color:var(--pink)" id="lv">♥♥♥</span><small><span data-t="Nivel|Level">Nivel</span> <span id="lvn">1</span> · <span data-t="Oleada|Wave">Oleada</span> <span id="wv">1</span></small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('mosquitos');
+G.prog=()=>S.score;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const H=640,V=G.fit(st,cv,H);
+let S,state='menu',keys={},tx=null,last=0,best=G.best('mosquitos-best');
+const LEVELS=[{n:['Pantano','Swamp'],sky:K.sky,ground:'#174a30',bug:'#5a4a6a',head:'#3a2a4a'},{n:['Selva al atardecer','Jungle sunset'],sky:['#ff7a5a','#6a2a4a'],ground:'#3a1a2a',bug:'#2a3a2a',head:'#13200f'},{n:['Manglar','Mangrove'],sky:['#0a3a4a','#0f6a55'],ground:'#06261f',bug:'#9a7a2a',head:'#5a4a1a'},{n:['Volcán','Volcano'],sky:['#2a0505','#9a3a0a'],ground:'#1a0500',bug:'#4a4a4a',head:'#151515'},{n:['Espacio','Space'],sky:['#05051a','#22104a'],ground:'#2a2a3a',bug:'#3a9a5a',head:'#1a5a3a'}];
+const lvl=()=>Math.floor((S.wave-1)/10)+1,LV=()=>LEVELS[(lvl()-1)%LEVELS.length];
+function wave(){const W=V.W;
+  if(S.wave%10===0){S.m=[];const hp=25+lvl()*10;S.boss={x:W/2,y:130,hp,max:hp,dir:1,t:0,cool:1.6,ph:0};S.banner={t:2.5,txt:G.t('¡Jefe final: Mosquito gigante!','Boss: Giant mosquito!')};G.beep(110,.5,'sawtooth',.06);return}
+  if(S.wave>1&&(S.wave-1)%10===0)S.banner={t:2.5,txt:G.t('Nivel ','Level ')+lvl()+': '+G.t(...LV().n)};
+  const cols=Math.min(9,Math.floor((W-80)/62)),rows=Math.min(5,2+Math.floor(S.wave/2));S.m=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)S.m.push({x:40+c*62+(W-80-(cols-1)*62)/2-0,y:60+r*50,a:1,ph:Math.random()*6});S.dx=1;S.msp=Math.min(240,40+S.wave*9)}
+function reset(){S={drops:[],tri:0,shield:0,px:V.W/2,score:0,lives:3,wave:1,shots:[],stings:[],cool:0,inv:0,parts:[],boss:null,banner:{t:2,txt:G.t('Nivel 1: ','Level 1: ')+G.t(...LEVELS[0].n)}};wave()}
+reset();
+function upd(dt){const W=V.W;
+  if(keys.l)S.px-=520*dt;if(keys.r)S.px+=520*dt;if(tx!=null)S.px+=(tx-S.px)*Math.min(1,dt*14);S.px=Math.max(30,Math.min(W-30,S.px));
+  S.cool-=dt;if(S.cool<=0){S.cool=.28;if(S.tri>0)for(const vx of[-170,0,170])S.shots.push({x:S.px,y:H-70,vx});else S.shots.push({x:S.px,y:H-70});G.beep(900,.02,'square',.02)}
+  for(const s of S.shots){s.y-=700*dt;s.x+=(s.vx||0)*dt}S.shots=S.shots.filter(s=>s.y>-10&&!s.hit);
+  const alive=S.m.filter(m=>m.a);let minx=1e9,maxx=-1e9;for(const m of alive){minx=Math.min(minx,m.x);maxx=Math.max(maxx,m.x)}
+  let drop=false;if(S.dx>0&&maxx>W-30)drop=true;if(S.dx<0&&minx<30)drop=true;
+  for(const m of alive){m.ph+=dt*10;if(drop)m.y+=22;else m.x+=S.dx*S.msp*dt;if(m.y>H-110)return over()}
+  if(drop)S.dx*=-1;
+  if(S.banner&&(S.banner.t-=dt)<=0)S.banner=null;
+  const B=S.boss;if(B){B.t+=dt;B.ph+=dt*14;B.x+=B.dir*(110+lvl()*20)*dt;if(B.x>W-90)B.dir=-1;if(B.x<90)B.dir=1;B.y=140+Math.sin(B.t*1.4)*45;
+    if((B.cool-=dt)<=0){B.cool=Math.max(.55,1.5-lvl()*.12);for(let k=0;k<5;k++)S.stings.push({x:B.x,y:B.y+40,vx:(k-2)*75});G.beep(200,.08,'square',.04)}
+    for(const s of S.shots)if(!s.hit&&Math.abs(s.x-B.x)<70&&Math.abs(s.y-B.y)<45){s.hit=1;B.hp--;G.beep(300,.03,'triangle',.04);
+      if(B.hp<=0){S.score+=300*lvl();for(let i=0;i<40;i++)S.parts.push({x:B.x,y:B.y,vx:(Math.random()-.5)*500,vy:(Math.random()-.5)*500,l:.8});G.beep(660,.15);G.beep(990,.3);S.boss=null;S.lives=Math.min(3,S.lives+1);S.wave++;wave();break}}}
+  if(alive.length&&Math.random()<dt*Math.min(3.2,.6+S.wave*.18)){const m=alive[Math.floor(Math.random()*alive.length)];S.stings.push({x:m.x,y:m.y+10})}
+  for(const s of S.stings){s.y+=Math.min(480,260+S.wave*10)*dt;s.x+=(s.vx||0)*dt}
+  if(S.inv>0)S.inv-=dt;if(S.tri>0)S.tri-=dt;if(S.shield>0)S.shield-=dt;
+  for(const d of S.drops){d.y+=150*dt;if(!d.got&&d.y>H-85&&Math.abs(d.x-S.px)<34){d.got=1;G.beep(1046,.15,'triangle');if(d.k==='tri'){S.tri=8;G.flash(G.t('¡Disparo triple!','Triple shot!'))}else if(d.k==='shield'){S.shield=7;G.flash(G.t('¡Escudo!','Shield!'))}else{S.lives=Math.min(3,S.lives+1);G.flash(G.t('¡Vida extra!','Extra life!'))}}}S.drops=S.drops.filter(d=>!d.got&&d.y<H);
+  for(const s of S.stings)if(!s.hit&&S.inv<=0&&S.shield<=0&&Math.abs(s.x-S.px)<24&&Math.abs(s.y-(H-50))<22){s.hit=1;S.lives--;S.inv=1.2;G.beep(140,.3,'square',.05);if(S.lives<=0)return over()}
+  S.stings=S.stings.filter(s=>s.y<H+10&&!s.hit);
+  for(const s of S.shots)for(const m of alive)if(m.a&&Math.abs(s.x-m.x)<20&&Math.abs(s.y-m.y)<16){m.a=0;s.hit=1;S.score+=10;if(Math.random()<.07)S.drops.push({x:m.x,y:m.y,k:S.lives<3&&Math.random()<.5?'heart':['tri','shield','heart'][Math.floor(Math.random()*3)]});G.beep(600+Math.random()*200,.05,'triangle');for(let i=0;i<8;i++)S.parts.push({x:m.x,y:m.y,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,l:.4});break}
+  for(const p of S.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}S.parts=S.parts.filter(p=>p.l>0);
+  if(!S.boss&&!S.m.some(m=>m.a)){S.wave++;S.score+=50;G.beep(880,.2);wave()}
+}
+function draw(){const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H);const L=LV();g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';for(let i=0;i<50;i++){ctx.globalAlpha=.3+.3*Math.sin(i+performance.now()/600);ctx.fillRect((i*131)%W,(i*71)%(H*.6),2,2)}ctx.globalAlpha=1;
+  ctx.fillStyle=L.ground;ctx.fillRect(0,H-26,W,26);
+  const bug=(x,y,sc,ph,boss)=>{ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);const m={ph};ctx.fillStyle='#ffffff88';const f=Math.sin(m.ph)*4;ctx.beginPath();ctx.ellipse(-7,-8-f,6,11,-.5,0,7);ctx.ellipse(7,-8+f,6,11,.5,0,7);ctx.fill();
+    ctx.fillStyle=boss?'#7a1a3a':L.bug;ctx.beginPath();ctx.ellipse(0,0,13,7,0,0,7);ctx.fill();ctx.fillStyle=boss?'#3a0a1a':L.head;ctx.beginPath();ctx.arc(-12,-1,5,0,7);ctx.fill();ctx.strokeStyle=boss?'#3a0a1a':L.head;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-24,4);ctx.stroke();
+    for(const lx of[-6,0,6]){ctx.beginPath();ctx.moveTo(lx,5);ctx.lineTo(lx-3,14);ctx.stroke()}ctx.fillStyle='#ff3030';ctx.beginPath();ctx.arc(-13,-3,boss?2.4:1.8,0,7);ctx.fill();if(boss)G.acc(ctx,'crown',-12,-5,5);ctx.restore()};
+  for(const m of S.m)if(m.a)bug(m.x,m.y,1,m.ph);
+  const B=S.boss;if(B){bug(B.x,B.y,4.2,B.ph,1);ctx.fillStyle='#0008';ctx.fillRect(W/2-150,16,300,16);ctx.fillStyle='#ff3d7f';ctx.fillRect(W/2-148,18,296*B.hp/B.max,12);ctx.fillStyle='#fff';ctx.font='800 16px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.fillText(G.t('Mosquito gigante','Giant mosquito'),W/2,52);ctx.textAlign='left'}
+  ctx.fillStyle='#ffc23d';for(const s of S.shots){ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.fill()}
+  ctx.fillStyle='#ff5a5a';for(const s of S.stings){ctx.fillRect(s.x-2,s.y-8,4,14)}
+  ctx.fillStyle='#fff';for(const p of S.parts){ctx.globalAlpha=p.l/.4;ctx.fillRect(p.x-2,p.y-2,4,4)}ctx.globalAlpha=1;
+  for(const d of S.drops){ctx.fillStyle=d.k==='tri'?'#ffc23d':d.k==='shield'?'#2fb3d8':'#ff3d7f';ctx.beginPath();ctx.arc(d.x,d.y,15,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 15px sans-serif';ctx.textAlign='center';ctx.fillText(d.k==='tri'?'III':d.k==='shield'?'◆':'♥',d.x,d.y+5);ctx.textAlign='left'}
+  if(S.shield>0){ctx.fillStyle='#8af0ff33';ctx.strokeStyle='#8af0ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(S.px,H-48,40,0,7);ctx.fill();ctx.stroke()}
+  if(!(S.inv>0&&Math.floor(S.inv*10)%2)){ctx.save();ctx.translate(S.px,H-50);ctx.fillStyle=K.frog;ctx.beginPath();ctx.ellipse(0,6,26,18,0,0,7);ctx.fill();ctx.fillStyle=K.dark;ctx.beginPath();ctx.ellipse(-22,18,10,6,0,0,7);ctx.ellipse(22,18,10,6,0,0,7);ctx.fill();
+    ctx.fillStyle=K.frog;ctx.beginPath();ctx.arc(-11,-10,9,0,7);ctx.arc(11,-10,9,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-11,-11,6,0,7);ctx.arc(11,-11,6,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-10,-11,3,0,7);ctx.arc(12,-11,3,0,7);ctx.fill();ctx.fillStyle='#ff3d7f';ctx.beginPath();ctx.ellipse(0,8,8,3,0,0,7);ctx.fill();
+    if(K.acc==='glasses')G.acc(ctx,'glasses',0,-11,15);else if(K.acc==='scarf')G.acc(ctx,'scarf',0,16,15);else if(K.acc==='bow')G.acc(ctx,'bow',15,-18,8);else G.acc(ctx,K.acc,0,-18,K.acc==='hat'?17:14);ctx.restore()}
+  $('sc').textContent=S.score;$('bs').textContent=best;$('wv').textContent=S.wave;$('lvn').textContent=lvl();
+  if(S.banner&&state==='play'){ctx.globalAlpha=Math.min(1,S.banner.t);ctx.fillStyle='#000a';ctx.fillRect(0,H/2-40,W,70);ctx.fillStyle='#ffc23d';ctx.font='800 30px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.fillText(S.banner.txt,W/2,H/2+6);ctx.textAlign='left';ctx.globalAlpha=1}$('lv').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(3-Math.max(0,S.lives))}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state==='play')upd(dt);draw();requestAnimationFrame(loop)}
+function start(){reset();state='play'}
+function over(){state='over';const rec=S.score>best;if(rec){best=S.score;G.save('mosquitos-best',best)}G.report('mosquitos',{s:S.score});G.beep(120,.4,'sawtooth',.05);
+  G.show(ov,{title:G.t('¡Te picaron!','You got stung!'),num:S.score,line:G.recLine(rec,best),text:G.t(`Llegaste al nivel ${lvl()}, oleada ${S.wave}.`,`You reached level ${lvl()}, wave ${S.wave}.`)},start)}
+G.show(ov,{title:G.t('Cazamosquitos','Bug blaster'),text:G.t('La rana dispara sola. Muévela con el dedo, el mouse o las flechas para acabar con los mosquitos y esquivar sus picaduras rojas. No dejes que bajen hasta el suelo. Cada 10 oleadas cambias de nivel, pero antes tendrás que derrotar a un mosquito gigante. Algunos mosquitos sueltan poderes: III disparo triple, ◆ escudo y ♥ vida.','The frog shoots by itself. Move it with your finger, mouse or arrows to wipe out the mosquitoes and dodge their red stings. Don’t let them reach the ground. Every 10 waves you move up a level, but first you must defeat a giant mosquito. Some mosquitoes drop power-ups: III triple shot, ◆ shield and ♥ life.'),btn:G.t('¡Jugar!','Play!')},start);
+const px=e=>{const r=st.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*V.W};
+st.addEventListener('pointermove',px);st.addEventListener('pointerdown',px);
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key)){keys.l=1;tx=null}if(['ArrowRight','d','D'].includes(e.key)){keys.r=1;tx=null}});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.l=0;if(['ArrowRight','d','D'].includes(e.key))keys.r=0});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

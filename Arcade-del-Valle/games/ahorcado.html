@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ahorcado</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;gap:12px;background:var(--bg2,#0b2e22);padding:14px;overflow:auto}
+svg{height:100%;max-height:240px;min-height:120px;width:auto}
+.w{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:clamp(26px,6vw,40px);font-weight:800}
+.w span{min-width:1.1em;border-bottom:4px solid var(--line,#ffc23d);text-align:center;line-height:1.1}
+.kb{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:640px}
+.kb button{width:44px;height:48px;border:0;border-radius:10px;background:var(--key,#1d6a4f);font-weight:800;font-size:20px}
+.kb button:disabled{opacity:.3}.kb button.y{background:var(--leaf);opacity:1}.kb button.n{background:#e8423a}
+.hint{font-size:15px;opacity:.85}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span> <span data-t="seguidas|in a row">seguidas</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big"><span id="ms">6</span><small data-t="Intentos|Tries left">Intentos</small></div></div>
+<div class="stage">
+<svg viewBox="0 0 200 220" aria-hidden="true">
+<path d="M20 210 H140 M50 210 V20 H130 V45" id="post" stroke="#c98a3e" stroke-width="8" fill="none" stroke-linecap="round"/>
+<g id="fig" stroke="#f4fbe9" stroke-width="6" fill="none" stroke-linecap="round">
+<circle class="p" cx="130" cy="65" r="20"/><path class="p" d="M130 85 V140"/><path class="p" d="M130 100 L105 122"/><path class="p" d="M130 100 L155 122"/><path class="p" d="M130 140 L110 180"/><path class="p" d="M130 140 L150 180"/>
+</g></svg>
+<div><div class="w" id="w"></div><div class="hint" id="hint"></div></div>
+<div class="kb" id="kb"></div>
+<div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('ahorcado');
+G.prog=()=>streak;
+G.pauseKeys=['Escape'];
+const R=document.documentElement.style;R.setProperty('--bg2',K.bg);R.setProperty('--line',K.line);R.setProperty('--key',K.key);document.getElementById('post').setAttribute('stroke',K.post);document.getElementById('fig').setAttribute('stroke',K.fig);
+const ov=document.getElementById('ov'),$=id=>document.getElementById(id),parts=[...document.querySelectorAll('.p')];
+const ES=[['MANGO','Fruta'],['AREPA','Comida'],['COLIBRI','Animal'],['SALSA','Música'],['CHIGUIRO','Animal'],['PALMERA','Planta'],['GUAYABA','Fruta'],['CANGREJO','Animal'],['CORDILLERA','Lugar'],['EMPANADA','Comida'],['CAFETAL','Lugar'],['TUCAN','Animal'],['ORQUIDEA','Planta'],['MARACUYA','Fruta'],['PANDEBONO','Comida'],['GUITARRA','Música'],['VOLCAN','Lugar'],['TORTUGA','Animal'],['PIÑA','Fruta'],['CUMBIA','Música'],['MONTAÑA','Lugar'],['ARDILLA','Animal'],['CHONTADURO','Fruta'],['LULADA','Bebida']];
+const EN=[['MANGO','Fruit'],['PARROT','Animal'],['JUNGLE','Place'],['PINEAPPLE','Fruit'],['COCONUT','Fruit'],['VOLCANO','Place'],['HUMMINGBIRD','Animal'],['TURTLE','Animal'],['ISLAND','Place'],['GUITAR','Music'],['RIVER','Place'],['MONKEY','Animal'],['SUNSET','Nature'],['BANANA','Fruit'],['CRAB','Animal'],['DRUMS','Music'],['ORCHID','Plant'],['WATERFALL','Place'],['PAPAYA','Fruit'],['CAPYBARA','Animal'],['MOUNTAIN','Place'],['TOUCAN','Animal'],['DANCE','Music'],['FERN','Plant']];
+const LIST=G.lang==='en'?EN:ES,ABC=(G.lang==='en'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ').split('');
+let word,cat,got,miss,streak=0,best=G.best('ahorcado-best'),done=true,bag=[];
+$('kb').innerHTML=ABC.map(l=>`<button data-l="${l}">${l}</button>`).join('');
+function pick(){if(!bag.length)bag=[...LIST].sort(()=>Math.random()-.5);return bag.pop()}
+function round(){if(streak===0)G.powers([{id:'hint',ic:'💡',n:['Revelar letra','Reveal letter'],c:3,fn:()=>{if(done)return false;const m=[...new Set(word)].filter(c=>!got.has(c));if(!m.length)return false;guess(m[Math.floor(Math.random()*m.length)])}},{id:'heart',ic:'❤️',n:['Intento extra','Extra try'],c:1,fn:()=>{if(done||miss<1)return false;miss--;render()}}]);
+  [word,cat]=pick();got=new Set();miss=0;done=false;[...$('kb').children].forEach(b=>{b.disabled=false;b.className=''});render()}
+function render(){$('w').innerHTML=[...word].map(c=>`<span>${got.has(c)?c:''}</span>`).join('');$('hint').textContent=G.t('Pista: ','Hint: ')+cat;
+  parts.forEach((p,i)=>p.style.display=i<miss?'':'none');$('ms').textContent=6-miss;$('sc').textContent=streak;$('bs').textContent=best}
+function guess(l){if(done)return;const b=$('kb').querySelector(`[data-l="${l}"]`);if(!b||b.disabled)return;b.disabled=true;
+  if(word.includes(l)){got.add(l);b.className='y';G.beep(660,.07)}else{miss++;b.className='n';G.beep(200,.15,'triangle')}render();
+  if([...word].every(c=>got.has(c))){done=true;streak++;if(streak>best){best=streak;G.save('ahorcado-best',best)}render();G.beep(880,.2);
+    setTimeout(()=>G.show(ov,{title:G.t('¡Adivinaste!','You got it!'),num:word,text:G.t(`Llevas ${streak} seguidas.`,`${streak} in a row.`),btn:G.t('Siguiente palabra','Next word')},round),500)}
+  else if(miss>=6){done=true;G.beep(120,.4,'sawtooth',.05);const s=streak;G.report('ahorcado',{s,win:s>0});streak=0;
+    $('w').innerHTML=[...word].map(c=>`<span>${c}</span>`).join('');
+    setTimeout(()=>G.show(ov,{title:G.t('¡Te ahorcaron!','You lost!'),num:word,line:G.recLine(s>=best&&s>0,best),text:G.t(`Adivinaste ${s} palabras seguidas.`,`You guessed ${s} words in a row.`)},round),700)}}
+$('kb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)guess(b.dataset.l)});
+addEventListener('keydown',e=>{const l=e.key.toUpperCase();if(ABC.includes(l))guess(l)});
+word='';cat='';miss=0;got=new Set();render();
+G.show(ov,{title:G.t('Ahorcado','Hangman'),text:G.t('Adivina la palabra letra por letra antes de completar el dibujo. Tienes 6 intentos fallidos. ¿Cuántas palabras seguidas puedes adivinar? Tienes 3 letras de ayuda y 1 intento extra por partida.','Guess the word letter by letter before the drawing is complete. You can miss 6 times. How many words in a row can you guess? You get 3 letter hints and 1 extra try per game.'),btn:G.t('¡Jugar!','Play!')},round);
+}
+</script>
+</body></html>

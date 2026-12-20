@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcade del Valle</title>
+<meta name="claude:search" content="Colección de 30 minijuegos tropicales en el navegador, en español e inglés, con menú de inicio, selección de juego, logros desbloqueables, monedas y una tienda de diseños (ropa para los animales, fondos y colores) para cada juego, música de fondo, modo de 2 jugadores y jefes finales. Incluye vuelo de colibrí, atrapar frutas, culebra, memoria, golpea cangrejos, ritmo de salsa, tenis, rompe ladrillos, 2048, buscaminas, triqui, cazamosquitos, carrera de chigüiro, reflejos, cálculo, ahorcado, globos, cuatro en línea, torre, laberinto, un laberinto de persecución tipo Pac-Man, penaltis, pesca, carreras, rompecabezas deslizante, arepería, mono saltarín, bloques que caen, baloncesto y frutas en fila. Estilo selva colorida, como una máquina de arcade o una colección tipo Mario Party.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f3d2e,#08241b);--ink:#f4fbe9;--pink:#ff3d7f;--gold:#ffc23d;--panel:light-dark(#14503c,#0d3326);--deep:#08241b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.home{min-height:100vh;display:grid;grid-template-rows:auto 1fr;background:var(--bg)}
+.scene{display:block;width:100%;max-height:44vh;height:auto}
+.menu{max-width:520px;width:100%;margin:0 auto;padding:6px 16px 30px;display:grid;gap:14px;align-content:start;text-align:center}
+.menu h1{font-size:clamp(40px,9vw,52px);line-height:1.05;margin:0;font-weight:800}
+.menu .sub{margin:0 0 6px;font-size:18px;opacity:.92}
+.big{min-height:62px;border:0;border-radius:20px;font-size:26px;font-weight:800;box-shadow:0 6px 0 #0006}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 #0006}
+.b1{background:var(--pink);color:#fff}.b2{background:var(--gold);color:#0b2e22}.b3{background:#2fb3d8;color:#04202e}
+.lang{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:var(--panel);border-radius:20px;padding:10px 14px}
+.lang span{font-weight:700}
+.lang button{min-height:44px;padding:0 18px;border-radius:14px;border:2px solid #ffffff40;background:transparent;font-weight:800}
+.lang button[aria-pressed=true]{background:#f4fbe9;color:#0b2e22;border-color:#f4fbe9}
+</style>
+<section class="home" id="home">
+  <svg class="scene" viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3d7f"/><stop offset=".6" stop-color="#ff7a2e"/><stop offset="1" stop-color="#ffc23d"/></linearGradient></defs><rect x="-400" y="-200" width="1600" height="520" fill="url(#sky)"/><circle cx="640" cy="90" r="56" fill="#fff3b0"/>
+    <path d="M0 210 Q120 120 240 190 T480 160 T800 180 V300 H0Z" fill="#a8455e"/>
+    <path d="M0 250 Q160 190 320 240 T640 225 T800 235 V300 H0Z" fill="#1d6a4f"/>
+    <path d="M0 300 V280 Q200 255 400 275 T800 270 V300Z" fill="#0f3d2e"/>
+    <g fill="#14503c"><path d="M90 300 Q110 200 96 130" stroke="#14503c" stroke-width="10" fill="none"/><path d="M96 130 q-60 -10 -90 30 q50 -30 90 -30 q-20 -50 -70 -60 q50 10 70 60 q30 -50 80 -50 q-50 10 -80 50 q60 -10 90 30 q-40 -30 -90 -30z"/>
+    <path d="M720 300 Q700 210 712 150" stroke="#14503c" stroke-width="10" fill="none"/><path d="M712 150 q-60 -10 -90 30 q50 -30 90 -30 q-20 -50 -70 -60 q50 10 70 60 q30 -50 80 -50 q-50 10 -80 50 q60 -10 90 30 q-40 -30 -90 -30z"/></g>
+    <g transform="translate(400 120)"><ellipse rx="40" ry="23" fill="#1fd18c"/><circle cx="30" cy="-8" r="18" fill="#17b87e"/><ellipse cx="22" cy="10" rx="15" ry="10" fill="#ff3d7f"/><circle cx="37" cy="-12" r="4.5" fill="#111"/><line x1="46" y1="-4" x2="98" y2="2" stroke="#222" stroke-width="4"/><ellipse cx="-6" cy="-28" rx="15" ry="46" fill="#c8fff0" opacity=".85" transform="rotate(-60 -6 -28)"/><path d="M-34 3 L-74 -12 L-64 9 L-76 25Z" fill="#14614a"/></g>
+    <g transform="translate(560 230)"><line y1="-40" y2="40" stroke="#2b7a3d" stroke-width="5"/><path d="M0 -30 L-26 -24 L0 -14 M0 -10 L26 -4 L0 6 M0 10 L-26 16 L0 26" fill="#ff3d7f"/></g>
+  </svg>
+  <div class="menu">
+    <h1>Arcade del Valle</h1>
+    <p class="sub" id="tSub"></p>
+    <button class="big b4" id="bStory"></button>
+    <button class="big b1" id="bPlay"></button>
+    <button class="big b3" id="bShop"></button>
+    <button class="big b2" id="bAch"></button>
+    <div class="lang"><span id="tLang"></span><button data-l="es">Español</button><button data-l="en">English</button></div>
+  </div>
+</section>
+
+<style>
+.page{min-height:100vh}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--deep)}
+.top button{min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--pink);color:#fff;font-weight:800}
+.top h2{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.05}
+.top .cnt{margin-left:auto;font-weight:800;color:var(--gold)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.g{display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:20px;overflow:hidden;background:var(--panel);box-shadow:0 6px 0 #062017;transition:transform .15s}
+.g:hover{transform:translateY(-4px)}
+.g svg{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.g .t{padding:10px 14px 14px;display:grid;gap:2px}
+.g b{font-size:21px;line-height:1.1}
+.g span{opacity:.9;font-size:15px}
+.g em{font-style:normal;font-weight:700;color:var(--gold);font-size:15px}
+</style>
+<section class="page" id="pick" hidden>
+  <div class="top"><button id="bBack1"></button><h2 id="tPick"></h2></div>
+  <div class="wrap"><div class="grid" id="grid"></div></div>
+</section>
+
+<style>
+.prog{height:14px;border-radius:7px;background:#ffffff22;overflow:hidden;margin:0 0 18px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold))}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.a{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:18px;padding:12px 14px}
+.a svg{flex:none;width:52px;height:52px}
+.a b{display:block;font-size:18px;line-height:1.15}
+.a span{font-size:15px;opacity:.88}
+.a.off{opacity:.55}.a.off svg{filter:grayscale(1)}
+.sec{font-size:22px;margin:22px 0 10px}
+</style>
+<section class="page" id="achs" hidden>
+  <div class="top"><button id="bBack2"></button><h2 id="tAch"></h2><span class="cnt" id="achCnt"></span></div>
+  <div class="wrap"><div class="prog"><i id="achBar"></i></div><div id="achList"></div></div>
+</section>
+
+<style>
+.play{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+.play .top{position:static;padding:8px 12px;flex-wrap:wrap;row-gap:6px}
+.play iframe{flex:1;border:0;width:100%;background:var(--bg)}
+#toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:8px;width:max-content;max-width:calc(100% - 24px);pointer-events:none}
+.toast{display:flex;gap:12px;align-items:center;background:#f4fbe9;color:#0b2e22;border-radius:18px;padding:10px 18px 10px 12px;box-shadow:0 10px 30px #0008;animation:tin .35s}
+.toast svg{flex:none;width:44px;height:44px}.toast small{display:block;font-weight:700;color:#a8124a}.toast b{font-size:18px;line-height:1.15}
+@keyframes tin{from{transform:translateY(40px);opacity:0}}
+</style>
+<style>
+.coinbar{font-weight:800;font-size:20px;color:#ffe14a;margin-left:auto;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity}
+.chips button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid #ffffff30;background:transparent;font-weight:700;scroll-snap-align:start}
+.chips button[aria-pressed=true]{background:#f4fbe9;color:#0b2e22;border-color:#f4fbe9}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px}
+.it{background:var(--panel);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.it .pv{position:relative;aspect-ratio:16/10;display:grid;place-items:center}
+.it .pv i{position:absolute;border-radius:50%}
+.it .pv b{position:relative;font-size:44px;line-height:1;filter:drop-shadow(0 3px 0 #0004)}
+.it .inf{padding:10px 12px 12px;display:grid;gap:8px}
+.it h4{margin:0;font-size:18px;line-height:1.15}
+.it button{min-height:44px;border:0;border-radius:14px;font-weight:800;background:var(--pink);color:#fff}
+.it button.eq{background:#f4fbe9;color:#0b2e22}.it button.on{background:transparent;border:2px solid var(--leaf);color:var(--leaf)}
+.it button:disabled{background:#ffffff1a;color:#ffffff99;cursor:default}
+.note{opacity:.85;margin:0 0 14px}
+.top .ghost{margin-left:auto;min-height:44px;background:transparent;border:2px solid #ffffff40;color:var(--ink)}
+.modal{position:fixed;inset:0;z-index:40;background:#000a;display:grid;place-items:center;padding:16px}
+.mbox{background:var(--panel);border-radius:22px;padding:20px;max-width:400px;width:100%}
+.mbox h3{margin:0 0 6px;font-size:24px;line-height:1.1}
+.mbox p{margin:0 0 16px}
+.mb{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.mb button{min-height:46px;padding:0 18px;border-radius:14px;border:0;font-weight:800}
+#mNo,#cNo{background:transparent;border:2px solid #ffffff40;color:var(--ink)}#mYes{background:#e8423a;color:#fff}
+</style>
+<section class="page" id="shopP" hidden>
+  <div class="top"><button id="bBack4"></button><h2 id="tShop"></h2><span class="coinbar" id="shopCoins"></span></div>
+  <div class="wrap"><p class="note" id="shopNote"></p><div class="chips" id="chips"></div><div class="shop" id="shop"></div></div>
+</section>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mT"><div class="mbox"><h3 id="mT"></h3><p id="mP"></p><div class="mb"><button id="mNo"></button><button id="mYes"></button></div></div></div>
+<style>
+.b4{background:linear-gradient(120deg,#8a6cff,#ff3d7f);color:#fff;min-height:74px;font-size:30px}
+.st-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.st-head p{margin:0;flex:1 1 260px;opacity:.9}
+.st-head button{min-height:44px;padding:0 16px;border-radius:14px;border:2px solid #ffffff40;background:transparent;font-weight:800}
+.chaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.ch{display:flex;gap:12px;align-items:center;text-align:left;border:0;border-radius:18px;padding:12px;background:var(--panel);box-shadow:0 5px 0 #062017;min-height:76px}
+.ch .num{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;background:#ffffff18}
+.ch b{display:block;font-size:18px;line-height:1.15}.ch .cn span{font-size:15px;opacity:.9}
+.ch.done .num{background:#3fbf6a;color:#fff}.ch.cur{outline:3px solid var(--gold);animation:glowc 1.6s infinite}.ch.cur .num{background:var(--gold);color:#0b2e22}
+.ch.lock{opacity:.5;cursor:not-allowed}
+@keyframes glowc{50%{outline-color:#ff3d7f}}
+.g.lk{position:relative}.g.lk svg{filter:grayscale(1) brightness(.5)}
+.g .lkb{position:absolute;left:0;right:0;top:0;aspect-ratio:16/9;display:grid;place-items:center;align-content:center;gap:2px;color:#fff;font-weight:800;text-align:center;font-size:15px}
+.g .lkb i{font-style:normal;font-size:38px;line-height:1}
+.chm .bigic{font-size:72px;line-height:1.1;text-align:center}
+.cut{position:fixed;inset:0;z-index:50;background:#05030a;display:grid;grid-template-rows:1fr auto}
+.cut[hidden]{display:none}
+.cut svg{width:100%;height:100%;display:block}
+#scene *{transition:opacity .8s}
+#man{transition:transform 2.6s linear}#manIn{transition:transform 1.8s ease-in;transform-box:fill-box;transform-origin:50% 100%}
+.walk .l1{animation:lg .45s ease-in-out infinite alternate}.walk .l2{animation:lg .45s ease-in-out infinite alternate-reverse}
+.l1,.l2{transform-box:fill-box;transform-origin:50% 0}
+@keyframes lg{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.rain line{animation:rn .6s linear infinite}@keyframes rn{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
+.flick{animation:fk .3s steps(2) infinite}@keyframes fk{50%{opacity:.55}}
+#glow{transform-box:fill-box;transform-origin:center;transition:opacity 1s,transform 2s}
+.dlg{background:#120a1f;border-top:3px solid #ff3d7f;padding:14px 16px 16px;display:grid;gap:10px}
+.dlg p{margin:0 auto;max-width:900px;width:100%;font-size:clamp(17px,2.4vw,21px);min-height:3.2em}
+.dlg div{display:flex;gap:10px;justify-content:flex-end;max-width:900px;width:100%;margin:0 auto}
+.dlg button{min-height:48px;padding:0 22px;border-radius:14px;border:0;font-weight:800;font-size:18px;background:var(--pink);color:#fff}
+.dlg .sk{background:transparent;border:2px solid #ffffff40;color:var(--ink)}
+.plaque{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;transition:transform .6s,opacity .6s;width:min(560px,90vw);padding:26px 28px;border-radius:12px;background:linear-gradient(145deg,#f0d070,#b88a20);color:#3a2400;border:6px solid #7a5a10;box-shadow:0 20px 60px #000c;text-align:center;font:700 clamp(18px,3vw,26px)/1.35 Georgia,serif}
+.plaque.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+.flashw{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+</style>
+<section class="page" id="storyP" hidden>
+  <div class="top"><button id="bBack5"></button><h2 id="tStory"></h2><span class="coinbar" id="stCnt"></span></div>
+  <div class="wrap"><div class="st-head"><p id="stTxt"></p><button id="bIntro"></button><button id="bEnd" hidden></button></div><div class="prog"><i id="stBar"></i></div><div class="chaps" id="chaps"></div></div>
+</section>
+<div class="modal chm" id="chapM" hidden role="dialog" aria-modal="true" aria-labelledby="cT"><div class="mbox"><div class="bigic" id="cIc"></div><h3 id="cT"></h3><p id="cP"></p><div class="mb"><button id="cNo"></button><button id="cYes" style="background:var(--pink);color:#fff"></button></div></div></div>
+<section class="cut" id="cut" hidden>
+  <div style="position:relative;min-height:0">
+  <svg id="scene" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs><linearGradient id="scrG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3d7f"/><stop offset=".5" stop-color="#8a6cff"/><stop offset="1" stop-color="#2fb3d8"/></linearGradient>
+    <radialGradient id="glowG"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ffe3ff"/><stop offset=".6" stop-color="#ff3d7f88"/><stop offset="1" stop-color="#8a6cff00"/></radialGradient>
+    <radialGradient id="bulbG"><stop offset="0" stop-color="#fff3b0aa"/><stop offset="1" stop-color="#fff3b000"/></radialGradient></defs>
+    <g id="room">
+      <rect width="800" height="450" fill="#2e2140"/><rect y="360" width="800" height="90" fill="#4a3226"/><path d="M0 360 H800" stroke="#2a1a12" stroke-width="4"/>
+      <rect x="40" y="70" width="170" height="150" fill="#0a1430" stroke="#5a3a2a" stroke-width="10"/><path d="M125 70 V220 M40 145 H210" stroke="#5a3a2a" stroke-width="6"/>
+      <g class="rain" stroke="#8ab8ff88" stroke-width="2">
+        <line x1="60" y1="80" x2="55" y2="100"/><line x1="90" y1="120" x2="85" y2="140"/><line x1="150" y1="90" x2="145" y2="110"/><line x1="180" y1="160" x2="175" y2="180"/><line x1="70" y1="170" x2="65" y2="190"/><line x1="140" y1="180" x2="135" y2="200"/><line x1="195" y1="100" x2="190" y2="120"/><line x1="105" y1="190" x2="100" y2="210"/></g>
+      <g fill="#6b4226"><rect x="250" y="130" width="220" height="10"/><rect x="250" y="200" width="220" height="10"/><rect x="250" y="270" width="220" height="10"/></g>
+      <g><rect x="262" y="100" width="22" height="30" rx="4" fill="#ffc23d"/><rect x="292" y="108" width="18" height="22" rx="4" fill="#3fbf6a"/><rect x="318" y="96" width="26" height="34" rx="4" fill="#e8423a"/><rect x="352" y="104" width="20" height="26" rx="4" fill="#2fb3d8"/><rect x="380" y="100" width="24" height="30" rx="4" fill="#ff7a2e"/><rect x="412" y="106" width="20" height="24" rx="4" fill="#f4fbe9"/><rect x="440" y="98" width="22" height="32" rx="4" fill="#8a6cff"/>
+        <rect x="266" y="170" width="30" height="30" rx="6" fill="#c98a3e"/><rect x="304" y="176" width="40" height="24" rx="6" fill="#ffe3a8"/><rect x="352" y="168" width="28" height="32" rx="6" fill="#ff3d7f"/><rect x="390" y="174" width="34" height="26" rx="6" fill="#3fbf6a"/><rect x="432" y="170" width="30" height="30" rx="6" fill="#ffc23d"/>
+        <rect x="262" y="244" width="40" height="26" rx="6" fill="#2fb3d8"/><rect x="310" y="240" width="30" height="30" rx="6" fill="#e8423a"/><rect x="348" y="246" width="44" height="24" rx="6" fill="#f4fbe9"/><rect x="400" y="242" width="28" height="28" rx="6" fill="#ff7a2e"/><rect x="436" y="246" width="26" height="24" rx="6" fill="#8a6cff"/></g>
+      <line x1="360" y1="0" x2="360" y2="40" stroke="#111" stroke-width="2"/><circle cx="360" cy="48" r="10" fill="#fff3b0"/><circle cx="360" cy="60" r="120" fill="url(#bulbG)"/>
+    </g>
+    <g id="cab">
+      <path d="M560 360 V122 L576 80 H704 L720 122 V360 Z" fill="#3a1a5a"/><path d="M560 360 V122 L576 80 H586 L572 122 V360Z" fill="#2a0f40"/>
+      <rect x="572" y="84" width="136" height="32" rx="6" fill="#ff3d7f"/><text x="640" y="106" font-size="14" font-weight="800" fill="#fff" text-anchor="middle" font-family="Baloo 2,sans-serif">ARCADE DEL VALLE</text>
+      <rect x="580" y="126" width="120" height="96" rx="8" fill="#0b0b1a"/><rect id="scr" class="flick" x="586" y="132" width="108" height="84" rx="6" fill="url(#scrG)"/>
+      <g fill="#fff" opacity=".85"><rect x="600" y="150" width="8" height="8"/><rect x="630" y="170" width="8" height="8"/><rect x="660" y="148" width="8" height="8"/><rect x="618" y="190" width="40" height="6"/></g>
+      <path d="M566 230 H714 L726 262 H554 Z" fill="#5a2a7a"/><line x1="600" y1="246" x2="600" y2="232" stroke="#222" stroke-width="4"/><circle cx="600" cy="230" r="7" fill="#ffc23d"/>
+      <circle cx="640" cy="248" r="6" fill="#2fb3d8"/><circle cx="660" cy="248" r="6" fill="#3fbf6a"/><circle cx="680" cy="248" r="6" fill="#ff3d7f"/>
+      <rect x="598" y="286" width="84" height="30" rx="4" fill="#d8a838" stroke="#8a6a10" stroke-width="2"/><g stroke="#7a5a10" stroke-width="2"><line x1="606" y1="296" x2="674" y2="296"/><line x1="606" y1="304" x2="664" y2="304"/></g>
+    </g>
+    <circle id="glow" cx="640" cy="174" r="70" fill="url(#glowG)" opacity="0"/>
+    <g id="man" style="transform:translate(-120px,360px)"><g id="manIn">
+      <rect class="l1" x="-14" y="-62" width="12" height="62" rx="5" fill="#2a3a6a"/><rect class="l2" x="2" y="-62" width="12" height="62" rx="5" fill="#22305a"/>
+      <rect x="-23" y="-122" width="46" height="66" rx="14" fill="#e8423a"/><rect x="-23" y="-80" width="46" height="8" fill="#c0332a"/>
+      <rect x="12" y="-116" width="11" height="50" rx="5" fill="#c0332a"/>
+      <circle cx="0" cy="-142" r="20" fill="#c98a6a"/><path d="M-21 -146 Q0 -172 21 -146 Z" fill="#2fb3d8"/><rect x="8" y="-151" width="22" height="6" rx="3" fill="#2fb3d8"/>
+      <circle cx="9" cy="-142" r="2.6" fill="#111"/><path d="M5 -132 q6 4 11 0" stroke="#5a2a1a" stroke-width="2" fill="none"/></g></g>
+    <g id="bub" opacity="0"><rect x="250" y="118" width="350" height="64" rx="18" fill="#fff"/><path d="M450 184 L470 206 L476 184Z" fill="#fff"/><text id="bubT" x="425" y="158" font-size="17" font-weight="700" fill="#2a0f30" text-anchor="middle" font-family="Baloo 2,sans-serif"></text></g>
+    <g id="spk" opacity="0" fill="#fff"></g>
+    <rect id="dark" width="800" height="450" fill="#05030a" opacity="0"/>
+    <text id="cutTitle" x="400" y="225" font-size="46" font-weight="800" fill="#ffc23d" text-anchor="middle" font-family="Baloo 2,sans-serif" opacity="0"></text>
+  </svg>
+  <div class="plaque" id="plq"></div><div class="flashw" id="flash"></div></div>
+  <div class="dlg"><p id="cutTxt" aria-live="polite"></p><div><button class="sk" id="cutVoice" style="margin-right:auto"></button><button class="sk" id="cutSkip"></button><button id="cutNext"></button></div></div>
+</section>
+<section class="play" id="play" hidden>
+  <div class="top"><button id="bBack3"></button><h2 id="pt" style="font-size:22px"></h2><button class="ghost" id="bMus"></button><button class="ghost" id="bPz" style="margin-left:0"></button><button class="ghost" id="bReset" style="margin-left:0"></button></div>
+  <iframe id="fr" title="Minijuego"></iframe>
+</section>
+<div id="toasts"></div>
+<script src="games/skins.js"></script>
+<script src="games/story.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang='es';try{lang=localStorage.getItem('arcade-lang')==='en'?'en':'es'}catch(e){}
+const T=(es,en)=>lang==='en'?en:es;
+const bg=(c)=>`<rect width="320" height="180" fill="${c}"/>`;
+// k: clave de récord; f: formato ('h' alto, 'w' victorias, 'l' menos es mejor) ; u: unidad
+const GAMES=[
+ {id:'colibri',n:['Colibrí','Hummingbird'],d:['Vuela por la selva, bebe néctar y esquiva avispas.','Fly through the jungle, sip nectar, dodge wasps.'],k:'colibri-best',f:'h',art:bg('#f7a36b')+`<circle cx="250" cy="50" r="26" fill="#fff3b0"/><path d="M0 120 Q60 80 120 115 T240 100 T320 110 V180 H0Z" fill="#8a4060"/><path d="M0 150 Q80 120 160 145 T320 140 V180 H0Z" fill="#1d5a3c"/><g transform="translate(140 80)"><ellipse rx="26" ry="15" fill="#1fd18c"/><circle cx="20" cy="-5" r="12" fill="#17b87e"/><ellipse cx="15" cy="7" rx="10" ry="7" fill="#ff3d7f"/><circle cx="24" cy="-8" r="3" fill="#111"/><line x1="30" y1="-3" x2="62" y2="1" stroke="#222" stroke-width="3"/><ellipse cx="-4" cy="-18" rx="10" ry="30" fill="#c8fff0" opacity=".8" transform="rotate(-60 -4 -18)"/><path d="M-22 2 L-48 -8 L-42 6 L-50 16Z" fill="#14614a"/></g>`},
+ {id:'frutas',n:['Lluvia de frutas','Fruit rain'],d:['Atrapa mangos, lulos y piñas. ¡Ojo con los cocos!','Catch mangoes, lulos and pineapples. Avoid coconuts!'],k:'frutas-best',f:'h',art:bg('#7fd3f0')+`<rect y="118" width="320" height="22" fill="#2f9fc0"/><rect y="140" width="320" height="40" fill="#f3d99a"/><ellipse cx="90" cy="50" rx="20" ry="15" fill="#ffb020"/><circle cx="170" cy="80" r="17" fill="#ff9a2e"/><circle cx="235" cy="40" r="19" fill="#6b3f1f"/><ellipse cx="130" cy="20" rx="16" ry="20" fill="#ffd23d"/><path d="M110 132 H210 L196 170 H124Z" fill="#a66a2c"/>`},
+ {id:'culebra',n:['La culebra','The snake'],d:['Come arepas, crece y no te muerdas la cola.','Eat arepas, grow, don’t bite your tail.'],k:'culebra-best',f:'h',art:bg('#4bb866')+`<path d="M50 130 H150 V70 H230" stroke="#ff3d7f" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="234" cy="70" r="14" fill="#ff3d7f"/><circle cx="238" cy="64" r="4" fill="#fff"/><circle cx="238" cy="76" r="4" fill="#fff"/><circle cx="280" cy="70" r="15" fill="#f2c14e"/>`},
+ {id:'memoria',n:['Memoria tropical','Tropical memory'],d:['Encuentra los 8 pares de frutas.','Find the 8 fruit pairs.'],k:'memoria-best',f:'l',u:[' jugadas',' moves'],art:bg('#0b2e22')+[0,1,2,3].map(i=>`<rect x="${34+i*66}" y="50" width="54" height="72" rx="10" fill="${i==1?'#f4fbe9':'#ff3d7f'}" transform="rotate(${(i-1.5)*6} ${61+i*66} 86)"/>`).join('')+`<circle cx="127" cy="86" r="16" fill="#ffb020"/>`},
+ {id:'cangrejos',n:['Cangrejos en la playa','Beach crabs'],d:['Golpea cangrejos en 30 segundos.','Whack crabs in 30 seconds.'],k:'cangrejos-best',f:'h',art:bg('#f3d99a')+`<rect width="320" height="40" fill="#2fa7c8"/>${[60,160,260].map(x=>`<ellipse cx="${x}" cy="140" rx="38" ry="14" fill="#b88a45"/>`).join('')}<g transform="translate(160 112)"><circle cx="-30" cy="-10" r="10" fill="#e8423a"/><circle cx="30" cy="-10" r="10" fill="#e8423a"/><ellipse cy="10" rx="28" ry="18" fill="#e8423a"/><circle cx="-9" cy="-14" r="6" fill="#fff"/><circle cx="9" cy="-14" r="6" fill="#fff"/></g>`},
+ {id:'salsa',n:['Ritmo de salsa','Salsa rhythm'],d:['Repite la secuencia de instrumentos.','Repeat the instrument sequence.'],k:'salsa-best',f:'h',art:bg('#2a0f30')+`<rect x="70" y="20" width="84" height="66" rx="14" fill="#ff3d7f"/><rect x="166" y="20" width="84" height="66" rx="14" fill="#ffb020" opacity=".55"/><rect x="70" y="96" width="84" height="66" rx="14" fill="#2fb3d8" opacity=".55"/><rect x="166" y="96" width="84" height="66" rx="14" fill="#3fbf6a" opacity=".55"/>`},
+ {id:'pong',n:['Tenis de playa','Beach tennis'],d:['Gánale a la CPU: el primero a 7.','Beat the CPU: first to 7.'],k:'pong-wins',f:'w',art:bg('#f3d99a')+`<line x1="160" y1="10" x2="160" y2="170" stroke="#fff" stroke-width="4" stroke-dasharray="12 10"/><rect x="30" y="55" width="14" height="70" rx="7" fill="#ff3d7f"/><rect x="276" y="70" width="14" height="70" rx="7" fill="#2fb3d8"/><circle cx="200" cy="80" r="11" fill="#ffd23d"/>`},
+ {id:'ladrillos',n:['Rompe ladrillos','Brick breaker'],d:['Rompe todos los ladrillos con la pelota.','Smash every brick with the ball.'],k:'ladrillos-best',f:'h',art:bg('#1a0b34')+['#ff3d7f','#ff7a2e','#ffc23d','#3fbf6a'].map((c,r)=>[0,1,2,3,4,5].map(i=>`<rect x="${22+i*47}" y="${18+r*20}" width="42" height="15" rx="4" fill="${c}"/>`).join('')).join('')+`<rect x="130" y="155" width="70" height="10" rx="5" fill="#f4fbe9"/><circle cx="180" cy="125" r="7" fill="#ffc23d"/>`},
+ {id:'2048',n:['2048','2048'],d:['Une fichas iguales hasta llegar a 2048.','Merge tiles all the way to 2048.'],k:'2048-best',f:'h',art:bg('#0b2e22')+`<rect x="85" y="15" width="150" height="150" rx="14" fill="#1d6a4f"/>`+[[2,'#f4fbe9'],[4,'#e2f5c8'],[8,'#ffc23d'],[16,'#ff9a2e'],[32,'#ff7a2e'],[64,'#ff3d7f'],[128,'#e8423a'],[256,'#8a6cff'],[512,'#2fb3d8']].map(([v,c],i)=>`<rect x="${95+(i%3)*45}" y="${25+Math.floor(i/3)*45}" width="40" height="40" rx="8" fill="${c}"/><text x="${115+(i%3)*45}" y="${51+Math.floor(i/3)*45}" font-size="${v>99?13:17}" font-weight="800" text-anchor="middle" fill="${v>4?'#fff':'#0b2e22'}" font-family="Baloo 2,sans-serif">${v}</text>`).join('')},
+ {id:'minas',n:['Buscaminas','Minesweeper'],d:['Despeja el campo sin pisar minas.','Clear the field without hitting mines.'],k:'minas-best',f:'l',u:[' s',' s'],art:bg('#0b2e22')+Array.from({length:24},(_,i)=>{const x=40+(i%8)*31,y=30+Math.floor(i/8)*42,o=[2,3,4,10,11,12,18,19].includes(i);return `<rect x="${x}" y="${y}" width="27" height="36" rx="6" fill="${o?'#f3d99a':'#3fbf6a'}"/>`+(i===3?`<text x="${x+13}" y="${y+26}" font-size="20" font-weight="800" text-anchor="middle" fill="#2f6fd8" font-family="Baloo 2,sans-serif">1</text>`:'')+(i===13?`<path d="M${x+10} ${y+28} V${y+8} L${x+22} ${y+13} L${x+10} ${y+18}" fill="#e8423a" stroke="#333" stroke-width="2"/>`:'')}).join('')},
+ {id:'triqui',n:['Triqui','Tic-tac-toe'],d:['Tres en línea contra la CPU.','Three in a row against the CPU.'],k:'triqui-wins',f:'w',art:bg('#0b2e22')+`<path d="M135 25 V155 M185 25 V155 M95 68 H225 M95 112 H225" stroke="#1d6a4f" stroke-width="8" stroke-linecap="round"/><path d="M100 30 l26 26 m0 -26 l-26 26 M150 75 l26 26 m0 -26 l-26 26" stroke="#ff3d7f" stroke-width="8" stroke-linecap="round"/><circle cx="210" cy="45" r="14" stroke="#ffc23d" stroke-width="8" fill="none"/><circle cx="113" cy="133" r="14" stroke="#ffc23d" stroke-width="8" fill="none"/>`},
+ {id:'mosquitos',n:['Cazamosquitos','Bug blaster'],d:['La rana dispara a oleadas de mosquitos.','A frog blasts waves of mosquitoes.'],k:'mosquitos-best',f:'h',art:bg('#0d1b3a')+[0,1,2,3,4].map(i=>[0,1].map(r=>`<ellipse cx="${70+i*45}" cy="${35+r*32}" rx="11" ry="6" fill="#7a6a8a"/><ellipse cx="${66+i*45}" cy="${28+r*32}" rx="5" ry="8" fill="#ffffff88"/>`).join('')).join('')+`<circle cx="160" cy="112" r="4" fill="#ffc23d"/><rect y="158" width="320" height="22" fill="#174a30"/><ellipse cx="160" cy="148" rx="24" ry="16" fill="#3fbf6a"/><circle cx="150" cy="134" r="8" fill="#fff"/><circle cx="170" cy="134" r="8" fill="#fff"/>`},
+ {id:'chiguiro',n:['Carrera del chigüiro','Capybara run'],d:['Salta piedras y troncos sin parar.','Jump over rocks and logs nonstop.'],k:'chiguiro-best',f:'h',u:[' m',' m'],art:bg('#ffb46b')+`<circle cx="250" cy="50" r="28" fill="#fff3b0"/><path d="M0 130 L80 70 L150 120 L230 60 L320 130Z" fill="#d9895a"/><rect y="130" width="320" height="50" fill="#6aa84f"/><g transform="translate(110 132)"><ellipse cy="-22" rx="30" ry="19" fill="#a8703f"/><rect x="12" y="-44" width="25" height="26" rx="9" fill="#a8703f"/><circle cx="28" cy="-36" r="3" fill="#111"/></g><path d="M220 132 L226 104 L244 96 L258 116 L258 132Z" fill="#8a8a8a"/>`},
+ {id:'reflejos',n:['Reflejos','Reflexes'],d:['Toca cuando la pantalla se ponga verde.','Tap the moment the screen turns green.'],k:'reflejos-best',f:'l',u:[' ms',' ms'],art:`<rect width="160" height="180" fill="#e8423a"/><rect x="160" width="160" height="180" fill="#3fbf6a"/><text x="160" y="112" font-size="64" font-weight="800" text-anchor="middle" fill="#fff" font-family="Baloo 2,sans-serif">!</text>`},
+ {id:'calculo',n:['Cálculo rápido','Quick math'],d:['Resuelve operaciones contra el reloj.','Solve sums against the clock.'],k:'calculo-best',f:'h',art:bg('#0b2e22')+`<text x="160" y="80" font-size="44" font-weight="800" text-anchor="middle" fill="#f4fbe9" font-family="Baloo 2,sans-serif">7 × 8</text>`+[['54',70],['56',130],['48',190],['63',250]].map(([v,x],i)=>`<rect x="${x-26}" y="108" width="52" height="40" rx="10" fill="${i==1?'#3fbf6a':'#1d6a4f'}"/><text x="${x}" y="136" font-size="22" font-weight="800" text-anchor="middle" fill="#fff" font-family="Baloo 2,sans-serif">${v}</text>`).join('')},
+ {id:'ahorcado',n:['Ahorcado','Hangman'],d:['Adivina palabras letra por letra.','Guess words letter by letter.'],k:'ahorcado-best',f:'h',art:bg('#0b2e22')+`<path d="M40 160 H120 M60 160 V25 H110 V45" stroke="#c98a3e" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="110" cy="60" r="14" stroke="#f4fbe9" stroke-width="5" fill="none"/><path d="M110 74 V112 M110 86 L94 100 M110 86 L126 100" stroke="#f4fbe9" stroke-width="5" stroke-linecap="round"/><text x="232" y="105" font-size="24" font-weight="800" text-anchor="middle" fill="#ffc23d" font-family="Baloo 2,sans-serif" letter-spacing="4">M _ N G O</text>`},
+ {id:'globos',n:['Revienta globos','Balloon pop'],d:['Revienta globos en 30 segundos.','Pop balloons in 30 seconds.'],k:'globos-best',f:'h',art:bg('#7fd3f0')+[[70,90,'#ff3d7f'],[130,60,'#ffd700'],[190,100,'#3fbf6a'],[250,55,'#8a6cff'],[160,140,'#222']].map(([x,y,c])=>`<path d="M${x} ${y+24} q6 18 0 34" stroke="#fff" stroke-width="2" fill="none"/><ellipse cx="${x}" cy="${y}" rx="20" ry="24" fill="${c}"/>`).join('')},
+ {id:'cuatro',n:['Cuatro en línea','Connect four'],d:['Junta cuatro fichas antes que la CPU.','Line up four before the CPU does.'],k:'cuatro-wins',f:'w',art:bg('#0b2e22')+`<rect x="60" y="15" width="200" height="155" rx="14" fill="#2f6fd8"/>`+Array.from({length:35},(_,i)=>{const c=i%7,r=Math.floor(i/7),f=r===4&&c<4?'#ff3d7f':r===3&&c===2?'#ffc23d':r===4&&c>4?'#ffc23d':'#0b2e22';return `<circle cx="${78+c*27.5}" cy="${36+r*29}" r="11" fill="${f}"/>`}).join('')},
+ {id:'torre',n:['Torre','Stack tower'],d:['Apila bloques lo más alto que puedas.','Stack blocks as high as you can.'],k:'torre-best',f:'h',art:bg('#5fc8ef')+`<rect y="160" width="320" height="20" fill="#1d6a4f"/>`+['#ff3d7f','#ff7a2e','#ffc23d','#3fbf6a','#2fb3d8','#8a6cff'].map((c,i)=>`<rect x="${110+[0,4,-3,8,2,30][i]}" y="${136-i*24}" width="${100-i*6}" height="21" rx="5" fill="${c}"/>`).join('')},
+ {id:'laberinto',n:['Laberinto','Maze'],d:['Lleva la luciérnaga a la flor.','Guide the firefly to the flower.'],k:'laberinto-best',f:'h',art:bg('#0f3d2e')+`<path d="M70 20 H250 V160 H70Z M70 60 H140 M180 20 V100 H110 M110 100 V160 M220 60 V130 H150" stroke="#7ee0a0" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="90" cy="40" r="9" fill="#f4ff9a"/><circle cx="232" cy="145" r="9" fill="#ff3d7f"/>`},
+ {id:'gloton',n:['Armadillo glotón','Hungry armadillo'],d:['Cómete las semillas y escapa de los tigrillos.','Eat the seeds and escape the wild cats.'],k:'gloton-best',f:'h',art:bg('#06102a')+`<g fill="#2f6fd8"><rect x="20" y="20" width="280" height="12" rx="6"/><rect x="20" y="148" width="280" height="12" rx="6"/><rect x="80" y="62" width="60" height="14" rx="7"/><rect x="180" y="62" width="60" height="14" rx="7"/><rect x="80" y="104" width="160" height="14" rx="7"/></g>`+[40,62,84,106,128,150,172,194,216,238,260,282].map(x=>`<circle cx="${x}" cy="47" r="3" fill="#ffe7b0"/>`).join('')+`<g transform="translate(70 134)"><path d="M-22 0 A22 16 0 0 1 22 0 L22 8 L-22 8Z" fill="#c98a5a"/><path d="M-8 -14 V8 M6 -14 V8" stroke="#8a5a32" stroke-width="3"/><ellipse cx="26" cy="2" rx="9" ry="7" fill="#c98a5a"/></g><g transform="translate(230 134)"><circle r="16" fill="#ff7a2e"/><circle cx="-6" cy="-3" r="4" fill="#fff"/><circle cx="6" cy="-3" r="4" fill="#fff"/></g><ellipse cx="160" cy="134" rx="11" ry="9" fill="#ffb020"/>`},
+ {id:'penaltis',n:['Penaltis','Penalty kicks'],d:['Patea al arco y vence al portero.','Kick at goal and beat the keeper.'],k:'penaltis-best',f:'h',u:[' goles',' goals'],art:bg('#0d1b3a')+`<rect y="100" width="320" height="80" fill="#2f8a3a"/><path d="M80 110 V40 H240 V110" stroke="#fff" stroke-width="6" fill="none"/><path d="M80 55 H240 M80 75 H240 M80 95 H240 M110 40 V110 M140 40 V110 M170 40 V110 M200 40 V110" stroke="#ffffff55" stroke-width="1.5"/><rect x="150" y="64" width="22" height="30" rx="6" fill="#e8423a"/><circle cx="161" cy="56" r="9" fill="#e8c49a"/><circle cx="160" cy="150" r="14" fill="#fff"/><circle cx="160" cy="150" r="5" fill="#222"/><circle cx="215" cy="62" r="10" stroke="#ff3d7f" stroke-width="3" fill="none"/>`},
+ {id:'pesca',n:['Pesca en el río','River fishing'],d:['Lanza el anzuelo y atrapa peces.','Drop the hook and catch fish.'],k:'pesca-best',f:'h',art:bg('#7fd3f0')+`<rect y="62" width="320" height="118" fill="#2f8ab0"/><path d="M110 55 H190 L180 70 H120Z" fill="#a66a2c"/><ellipse cx="148" cy="46" rx="13" ry="10" fill="#a8703f"/><path d="M170 50 L205 25 V120" stroke="#fff" stroke-width="2" fill="none"/>`+[[80,110,'#ffb020'],[240,140,'#ff3d7f'],[210,95,'#2fb3d8']].map(([x,y,c])=>`<ellipse cx="${x}" cy="${y}" rx="16" ry="10" fill="${c}"/><path d="M${x-14} ${y} l-10 -8 v16z" fill="${c}"/>`).join('')},
+ {id:'carreras',n:['Carreras','Road race'],d:['Esquiva carros y recoge monedas.','Dodge cars and grab coins.'],k:'carreras-best',f:'h',art:bg('#3fbf6a')+`<rect x="80" width="160" height="180" fill="#4a4a52"/><path d="M120 0 V180 M160 0 V180 M200 0 V180" stroke="#fff" stroke-width="3" stroke-dasharray="16 14"/><rect x="128" y="110" width="26" height="46" rx="7" fill="#e8423a"/><rect x="168" y="30" width="26" height="46" rx="7" fill="#2fb3d8"/><circle cx="101" cy="70" r="9" fill="#ffd700"/>`},
+ {id:'deslizante',n:['Rompecabezas','Slide puzzle'],d:['Ordena las fichas deslizándolas.','Slide the tiles back in order.'],k:'deslizante-best',f:'l',u:[' jugadas',' moves'],art:bg('#0b2e22')+`<rect x="100" y="15" width="150" height="150" rx="12" fill="#1d6a4f"/>`+[1,2,3,4,5,6,7,8].map((v,i)=>`<rect x="${106+(i%3)*48}" y="${21+Math.floor(i/3)*48}" width="44" height="44" rx="8" fill="${['#ff3d7f','#ff7a2e','#ffc23d','#3fbf6a','#2fb3d8','#8a6cff','#e8423a','#00b3b3'][i]}"/><text x="${128+(i%3)*48}" y="${50+Math.floor(i/3)*48}" font-size="20" font-weight="800" text-anchor="middle" fill="#fff" font-family="Baloo 2,sans-serif">${v}</text>`).join('')},
+ {id:'areperia',n:['Arepería','Arepa shop'],d:['Prepara las arepas que piden los clientes.','Make the arepas customers order.'],k:'areperia-best',f:'h',art:bg('#ffe3a8')+`<rect width="320" height="50" fill="#e8423a"/><circle cx="160" cy="115" r="52" fill="#e8b860"/><circle cx="160" cy="115" r="40" fill="#f3cf80"/><text x="160" y="128" font-size="34" text-anchor="middle">🧀🥑</text><text x="40" y="36" font-size="26">🙂</text><text x="80" y="35" font-size="20">🧀🥑</text>`},
+ {id:'saltos',n:['Mono saltarín','Jumping monkey'],d:['Salta de rama en rama hasta el cielo.','Bounce branch to branch up to the sky.'],k:'saltos-best',f:'h',u:[' m',' m'],art:bg('#7fd3f0')+[[40,150],[180,120],[90,80],[220,45],[130,20]].map(([x,y])=>`<rect x="${x}" y="${y}" width="70" height="10" rx="5" fill="#3fbf6a"/>`).join('')+`<g transform="translate(150 110)"><circle cy="-6" r="12" fill="#8a5a32"/><circle cx="-11" cy="-8" r="5" fill="#8a5a32"/><circle cx="11" cy="-8" r="5" fill="#8a5a32"/><ellipse cx="2" cy="-3" rx="8" ry="7" fill="#e8c49a"/><ellipse cy="14" rx="11" ry="12" fill="#8a5a32"/></g>`},
+ {id:'bloques',n:['Bloques que caen','Falling blocks'],d:['Acomoda las piezas y borra filas.','Fit the pieces and clear rows.'],k:'bloques-best',f:'h',art:bg('#0b2e22')+`<rect x="100" y="10" width="120" height="160" fill="#0003"/>`+[[100,150,'#2fb3d8'],[120,150,'#2fb3d8'],[140,150,'#2fb3d8'],[160,150,'#2fb3d8'],[180,150,'#ffc23d'],[200,150,'#ffc23d'],[180,130,'#ffc23d'],[200,130,'#ffc23d'],[100,130,'#8a6cff'],[120,130,'#8a6cff'],[140,130,'#8a6cff'],[120,110,'#8a6cff'],[140,40,'#e8423a'],[160,40,'#e8423a'],[160,60,'#e8423a'],[180,60,'#e8423a']].map(([x,y,c])=>`<rect x="${x+1}" y="${y+1}" width="18" height="18" rx="4" fill="${c}"/>`).join('')},
+ {id:'baloncesto',n:['Baloncesto','Hoops'],d:['Encesta todo lo que puedas en 45 segundos.','Sink as many shots as you can in 45 seconds.'],k:'baloncesto-best',f:'h',art:bg('#2a3a6a')+`<rect y="140" width="320" height="40" fill="#c98a5a"/><rect x="110" y="20" width="100" height="60" fill="#fff" stroke="#e8423a" stroke-width="4"/><path d="M135 90 H185" stroke="#e8423a" stroke-width="5"/><path d="M137 92 L145 120 M160 92 V120 M183 92 L175 120 M140 106 H180" stroke="#fff" stroke-width="2"/><circle cx="90" cy="70" r="16" fill="#ff7a2e"/><path d="M74 70 H106 M90 54 V86" stroke="#3a1a0a" stroke-width="2"/>`},
+ {id:'fila',n:['Frutas en fila','Fruit match'],d:['Junta 3 o más frutas iguales.','Line up 3 or more matching fruits.'],k:'fila-best',f:'h',art:bg('#0b2e22')+Array.from({length:15},(_,i)=>`<rect x="${70+(i%5)*38}" y="${30+Math.floor(i/5)*42}" width="34" height="38" rx="8" fill="#1d6a4f"/><text x="${87+(i%5)*38}" y="${57+Math.floor(i/5)*42}" font-size="20" text-anchor="middle">${['🥭','🍍','🍉','🍓','🥥','🍋'][[0,1,2,2,2,3,4,0,1,5,1,0,3,4,2][i]]}</text>`).join('')}
+];
+// Logros: c(stats) devuelve true si está desbloqueado
+const st=id=>S[id]||{};
+const plays=()=>Object.values(S).reduce((a,g)=>a+(g.p||0),0),kinds=()=>Object.keys(S).filter(k=>S[k].p>0).length;
+const ACH=[
+ {id:'g1',n:['¡Bienvenido!','Welcome!'],d:['Juega tu primera partida.','Play your first game.'],c:()=>plays()>=1,t:'g'},
+ {id:'g2',n:['Curioso','Curious'],d:['Prueba 5 juegos diferentes.','Try 5 different games.'],c:()=>kinds()>=5,t:'g'},
+ {id:'g3',n:['Explorador','Explorer'],d:['Prueba 10 juegos diferentes.','Try 10 different games.'],c:()=>kinds()>=10,t:'g'},
+ {id:'g4',n:['Coleccionista','Collector'],d:['Prueba los 30 juegos.','Try all 30 games.'],c:()=>kinds()>=30,t:'g'},
+ {id:'g5',n:['Constante','Dedicated'],d:['Juega 25 partidas.','Play 25 games.'],c:()=>plays()>=25,t:'g'},
+ {id:'g7',n:['Héroe del Valle','Hero of the Valley'],d:['Completa el modo historia.','Complete story mode.'],c:()=>getJ('arcade-unlocked',[]).length>=30,t:'g'},
+ {id:'g6',n:['Maratón','Marathon'],d:['Juega 100 partidas.','Play 100 games.'],c:()=>plays()>=100,t:'g'},
+ {id:'colibri',n:['Alas de oro','Golden wings'],d:['Haz 500 puntos en Colibrí.','Score 500 in Hummingbird.'],c:()=>st('colibri').b>=500},
+ {id:'frutas',n:['Canasta llena','Full basket'],d:['Haz 40 puntos en Lluvia de frutas.','Score 40 in Fruit rain.'],c:()=>st('frutas').b>=40},
+ {id:'culebra',n:['Culebra gigante','Giant snake'],d:['Come 20 arepas en La culebra.','Eat 20 arepas in The snake.'],c:()=>st('culebra').b>=20},
+ {id:'memoria',n:['Memoria de elefante','Elephant memory'],d:['Termina Memoria en 14 jugadas o menos.','Finish Memory in 14 moves or fewer.'],c:()=>st('memoria').l>0&&st('memoria').l<=14},
+ {id:'cangrejos',n:['Rey de la playa','Beach king'],d:['Golpea 30 cangrejos en una partida.','Whack 30 crabs in one game.'],c:()=>st('cangrejos').b>=30},
+ {id:'salsa',n:['Salsero','Salsa star'],d:['Llega a 8 rondas en Ritmo de salsa.','Reach 8 rounds in Salsa rhythm.'],c:()=>st('salsa').b>=8},
+ {id:'pong',n:['Campeón de playa','Beach champ'],d:['Gana un partido de Tenis de playa.','Win a Beach tennis match.'],c:()=>st('pong').w>=1},
+ {id:'ladrillos',n:['Demoledor','Wrecker'],d:['Pasa el nivel 1 en Rompe ladrillos.','Clear level 1 in Brick breaker.'],c:()=>st('ladrillos').w>=1},
+ {id:'2048',n:['Medio camino','Halfway there'],d:['Consigue la ficha 512 en 2048.','Get the 512 tile in 2048.'],c:()=>st('2048').m>=512},
+ {id:'minas',n:['Desminador','Mine sweeper'],d:['Gana una partida de Buscaminas.','Win a game of Minesweeper.'],c:()=>st('minas').w>=1},
+ {id:'triqui',n:['Tres en raya','Three in a row'],d:['Gánale a la CPU en Triqui.','Beat the CPU at Tic-tac-toe.'],c:()=>st('triqui').w>=1},
+ {id:'mosquitos',n:['Sin picaduras','No bites'],d:['Haz 300 puntos en Cazamosquitos.','Score 300 in Bug blaster.'],c:()=>st('mosquitos').b>=300},
+ {id:'chiguiro',n:['Chigüiro veloz','Speedy capybara'],d:['Corre 1500 m en Carrera del chigüiro.','Run 1500 m in Capybara run.'],c:()=>st('chiguiro').b>=1500},
+ {id:'reflejos',n:['Rayo','Lightning'],d:['Promedia 300 ms o menos en Reflejos.','Average 300 ms or less in Reflexes.'],c:()=>st('reflejos').l>0&&st('reflejos').l<=300},
+ {id:'calculo',n:['Calculadora humana','Human calculator'],d:['Acierta 15 en Cálculo rápido.','Get 15 right in Quick math.'],c:()=>st('calculo').b>=15},
+ {id:'ahorcado',n:['Diccionario','Dictionary'],d:['Adivina 3 palabras seguidas en Ahorcado.','Guess 3 words in a row in Hangman.'],c:()=>st('ahorcado').b>=3},
+ {id:'globos',n:['Pincha globos','Popper'],d:['Haz 40 puntos en Revienta globos.','Score 40 in Balloon pop.'],c:()=>st('globos').b>=40},
+ {id:'cuatro',n:['Estratega','Strategist'],d:['Gánale a la CPU en Cuatro en línea.','Beat the CPU at Connect four.'],c:()=>st('cuatro').w>=1},
+ {id:'torre',n:['Arquitecto','Architect'],d:['Apila 20 pisos en Torre.','Stack 20 floors in Stack tower.'],c:()=>st('torre').b>=20},
+ {id:'laberinto',n:['Sin perderse','Never lost'],d:['Resuelve 5 laberintos en una partida.','Solve 5 mazes in one game.'],c:()=>st('laberinto').b>=5},
+ {id:'gloton',n:['Glotón de oro','Golden glutton'],d:['Llega al nivel 2 en Armadillo glotón.','Reach level 2 in Hungry armadillo.'],c:()=>st('gloton').m>=2},
+ {id:'penaltis',n:['Goleador','Top scorer'],d:['Mete 8 goles en Penaltis.','Score 8 goals in Penalty kicks.'],c:()=>st('penaltis').b>=8},
+ {id:'pesca',n:['Gran pescador','Master angler'],d:['Haz 200 puntos en Pesca en el río.','Score 200 in River fishing.'],c:()=>st('pesca').b>=200},
+ {id:'carreras',n:['Piloto','Racer'],d:['Haz 1500 puntos en Carreras.','Score 1500 in Road race.'],c:()=>st('carreras').b>=1500},
+ {id:'deslizante',n:['Mente brillante','Brilliant mind'],d:['Resuelve el rompecabezas difícil de 4×4.','Solve the hard 4×4 puzzle.'],c:()=>st('deslizante').m>=4},
+ {id:'areperia',n:['Arepero estrella','Star cook'],d:['Atiende 15 clientes en la Arepería.','Serve 15 customers in the Arepa shop.'],c:()=>st('areperia').m>=15},
+ {id:'saltos',n:['Hasta las nubes','Up to the clouds'],d:['Sube 500 m en Mono saltarín.','Climb 500 m in Jumping monkey.'],c:()=>st('saltos').b>=500},
+ {id:'bloques',n:['Constructor','Builder'],d:['Borra 20 líneas en Bloques que caen.','Clear 20 lines in Falling blocks.'],c:()=>st('bloques').m>=20},
+ {id:'baloncesto',n:['Encestador','Sharpshooter'],d:['Haz 40 puntos en Baloncesto.','Score 40 in Hoops.'],c:()=>st('baloncesto').b>=40},
+ {id:'fila',n:['Frutero','Fruit master'],d:['Haz 1500 puntos en Frutas en fila.','Score 1500 in Fruit match.'],c:()=>st('fila').b>=1500},
+ {id:'leyenda',n:['Leyenda del Valle','Legend of the Valley'],d:['Desbloquea todos los demás logros.','Unlock every other achievement.'],c:()=>ACH.filter(a=>a.id!=='leyenda').every(a=>a.c()),t:'g'}
+];
+const coins=()=>{try{const v=localStorage.getItem('arcade-coins');if(v===null){localStorage.setItem('arcade-coins',150);return 150}return +v||0}catch(e){return 150}};
+const setCoins=n=>{try{localStorage.setItem('arcade-coins',n)}catch(e){}};
+const getJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},setJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S={};const load=()=>{try{S=JSON.parse(localStorage.getItem('arcade-stats'))||{}}catch(e){S={}}};
+let got=[];try{got=JSON.parse(localStorage.getItem('arcade-ach'))||[]}catch(e){}
+const medal=(on,c)=>`<svg viewBox="0 0 52 52" aria-hidden="true"><path d="M16 2 H24 L28 18 H20Z M28 2 H36 L32 18 H24Z" fill="${on?'#ff3d7f':'#888'}"/><circle cx="26" cy="32" r="17" fill="${on?c:'#777'}"/><circle cx="26" cy="32" r="12" fill="none" stroke="#ffffff88" stroke-width="2.5"/><path d="M26 24 l2.6 5.3 5.8 .8 -4.2 4.1 1 5.8 -5.2 -2.7 -5.2 2.7 1 -5.8 -4.2 -4.1 5.8 -.8z" fill="#fff"/></svg>`;
+function check(toast){load();const now=ACH.filter(a=>a.c()).map(a=>a.id),fresh=now.filter(i=>!got.includes(i));got=[...new Set([...got,...now])];if(fresh.length)setCoins(coins()+100*fresh.length);try{localStorage.setItem('arcade-ach',JSON.stringify(got))}catch(e){}
+  if(toast)fresh.forEach((id,i)=>setTimeout(()=>showToast(ACH.find(a=>a.id===id)),i*1600))}
+function showToast(a){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.innerHTML=medal(true,'#ffc23d')+`<div><small>${esc(T('¡Logro desbloqueado! +100 🪙','Achievement unlocked! +100 🪙'))}</small><b>${esc(T(...a.n))}</b></div>`;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3500)}
+const L=lang=>lang;
+function rec(g){const s=st(g.id);let v=0;try{v=+localStorage.getItem(g.k)||0}catch(e){}
+  if(!v&&!s.p)return T('Sin jugar todavía','Not played yet');
+  if(g.f==='w')return T('Victorias: ','Wins: ')+v;
+  if(g.f==='l')return v?T('Mejor: ','Best: ')+v+T(...g.u):T('Sin completar','Not completed');
+  return T('Récord: ','Best: ')+v+(g.u?T(...g.u):'')}
+function texts(){document.documentElement.lang=lang;$('tSub').textContent=T('30 minijuegos tropicales. ¡Escoge uno y bate tu récord!','30 tropical mini-games. Pick one and beat your best!');
+  $('bStory').textContent=T('📖 Modo historia','📖 Story mode');$('bPlay').textContent=T('Jugar','Play');$('bBack5').textContent=T('← Inicio','← Home');$('tStory').textContent=T('Modo historia','Story mode');$('stTxt').textContent=T('Ayuda a Leo a salir del Valle de los Juegos. Cada capítulo termina con un jefe final; al vencerlo desbloqueas ese juego para el modo normal.','Help Leo escape the Valley of Games. Every chapter ends with a final boss; beat it to unlock that game in normal mode.');$('bIntro').textContent=T('▶ Ver intro','▶ Watch intro');$('bEnd').textContent=T('▶ Ver final','▶ Watch ending');$('bShop').textContent=T('Tienda','Shop')+' · 🪙 '+coins();$('bAch').textContent=T('Logros','Achievements')+` (${got.length}/${ACH.length})`;$('tLang').textContent=T('Idioma:','Language:');
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  for(const i of[1,2,3,4])$('bBack'+i).textContent=i===3?T('← Juegos','← Games'):T('← Inicio','← Home');$('bReset').textContent=T('Borrar progreso','Reset progress');$('bPz').textContent=T('⏸ Pausa','⏸ Pause');musLabel();$('tShop').textContent=T('Tienda','Shop');$('shopNote').textContent=T('Gana monedas jugando: 10 por partida, 15 extra si ganas, 20 por nuevo récord y 100 por cada logro. Escoge un juego y compra o equipa sus diseños.','Earn coins by playing: 10 per game, 15 more for a win, 20 for a new record and 100 for each achievement. Pick a game, then buy or equip its designs.');
+  $('tPick').textContent=T('Escoge un juego','Pick a game');$('tAch').textContent=T('Logros','Achievements');$('fr').title=T('Minijuego','Mini-game')}
+function renderPick(){load();const u=unl();$('grid').innerHTML=GAMES.map(g=>`<button class="g${u.includes(g.id)?'':' lk'}" data-id="${g.id}"><svg viewBox="0 0 320 180" aria-hidden="true">${g.art}</svg>${u.includes(g.id)?'':`<span class="lkb"><i>🔒</i>${esc(T('Capítulo ','Chapter ')+(chIdx(g.id)+1))}</span>`}<span class="t"><b>${esc(T(...g.n))}</b><span>${esc(T(...g.d))}</span><em>${esc(rec(g))}</em></span></button>`).join('')}
+function renderAch(){check(false);const n=got.length;$('achCnt').textContent=`${n}/${ACH.length}`;$('achBar').style.width=n/ACH.length*100+'%';
+  const item=a=>{const on=got.includes(a.id);return `<div class="a${on?'':' off'}">${medal(on,a.t==='g'?'#2fb3d8':'#ffc23d')}<div><b>${esc(T(...a.n))}</b><span>${esc(T(...a.d))}</span></div></div>`};
+  $('achList').innerHTML=`<h3 class="sec">${esc(T('Generales','General'))}</h3><div class="ach">${ACH.filter(a=>a.t).map(item).join('')}</div><h3 class="sec">${esc(T('Por juego','Per game'))}</h3><div class="ach">${ACH.filter(a=>!a.t).map(item).join('')}</div>`}
+let shopG='colibri';
+function showToastText(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.innerHTML=`<div><b>${esc(t)}</b></div>`;$('toasts').appendChild(d);setTimeout(()=>d.remove(),2500)}
+function renderShop(){const c=coins(),own=getJ('arcade-owned',[]),eq=getJ('arcade-equip',{}),L=SKINS[shopG];$('shopCoins').textContent='🪙 '+c;
+  $('chips').innerHTML=GAMES.map(g=>`<button data-g="${g.id}" aria-pressed="${g.id===shopG}">${esc(T(...g.n))}</button>`).join('');
+  $('shop').innerHTML=L.map((k,i)=>{const p=PRICES[i],has=i===0||own.includes(shopG+':'+i),on=(eq[shopG]||0)===i;
+    const btn=on?`<button class="on" disabled>${esc(T('Equipado ✓','Equipped ✓'))}</button>`:has?`<button class="eq" data-i="${i}">${esc(T('Equipar','Equip'))}</button>`:c>=p?`<button data-i="${i}">${esc(T('Comprar','Buy'))} · 🪙 ${p}</button>`:`<button disabled>🪙 ${p} · ${esc(T('faltan ','need '))}${p-c}</button>`;
+    return `<div class="it"><div class="pv" style="background:${k.sw[0]}"><i style="width:46%;aspect-ratio:1;left:12%;top:16%;background:${k.sw[1]}"></i><i style="width:28%;aspect-ratio:1;right:12%;bottom:12%;background:${k.sw[2]}"></i><b>${k.ic||''}</b></div><div class="inf"><h4>${esc(T(...k.n))}</h4>${btn}</div></div>`}).join('')}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){shopG=b.dataset.g;renderShop();b.scrollIntoView({inline:'nearest',block:'nearest'})}});
+$('shop').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i,own=getJ('arcade-owned',[]),eq=getJ('arcade-equip',{}),key=shopG+':'+i;
+  if(i>0&&!own.includes(key)){const p=PRICES[i],c=coins();if(c<p)return;setCoins(c-p);own.push(key);setJ('arcade-owned',own);showToastText(T('¡Comprado! Ya está equipado.','Bought! It’s now equipped.'))}
+  eq[shopG]=i;setJ('arcade-equip',eq);renderShop()});
+function resetGame(g){$('mYes').style.background='';$('mT').textContent=T('¿Borrar el progreso de ','Reset progress for ')+T(...g.n)+'?';$('mP').textContent=T('Se borran el récord, las estadísticas y el logro de este juego. Tus monedas y diseños no se tocan.','This deletes the record, stats and achievement for this game. Your coins and designs are kept.');$('mNo').textContent=T('Cancelar','Cancel');$('mYes').textContent=T('Borrar','Reset');$('modal').hidden=false;$('mNo').focus();
+  $('mYes').onclick=()=>{try{localStorage.removeItem(g.k)}catch(e){}load();delete S[g.id];setJ('arcade-stats',S);got=got.filter(x=>x!==g.id&&x!=='leyenda');setJ('arcade-ach',got);$('modal').hidden=true;$('fr').src='games/'+g.id+'.html';showToastText(T('Progreso borrado','Progress reset'))}}
+$('mNo').onclick=()=>$('modal').hidden=true;addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').hidden=true});
+const musOn=()=>{try{return localStorage.getItem('arcade-music')!=='0'}catch(e){return true}};
+function musLabel(){$('bMus').textContent=(musOn()?'🎵 ':'🔇 ')+T('Música','Music');$('bMus').setAttribute('aria-pressed',musOn())}
+$('bMus').onclick=()=>{const v=!musOn();try{localStorage.setItem('arcade-music',v?'1':'0')}catch(e){}musLabel();try{$('fr').contentWindow.postMessage({type:'arcade-music',on:v},'*')}catch(e){}};
+$('bPz').onclick=()=>{try{$('fr').contentWindow.postMessage({type:'arcade-pause'},'*')}catch(e){}};
+$('bReset').onclick=()=>{try{$('fr').contentWindow.__pz&&!$('fr').contentWindow.__pz.on&&$('fr').contentWindow.G.pause(true)}catch(e){}const g=GAMES.find(x=>x.id===location.hash.slice(1));if(g)resetGame(g)};
+function route(){$('modal').hidden=true;$('chapM').hidden=true;let h=location.hash.slice(1),g=GAMES.find(x=>x.id===h);if(g&&!isUnl(g.id)){history.replaceState(null,'','#jugar');h='jugar';g=null}
+  let sc=h.startsWith('cap-')?STORY.find(c=>'cap-'+c.id===h):null;if(sc&&!avail(chIdx(sc.id))){history.replaceState(null,'','#historia');h='historia';sc=null}
+  if(sc){$('home').hidden=true;$('pick').hidden=true;$('achs').hidden=true;$('shopP').hidden=true;$('storyP').hidden=true;$('play').hidden=false;$('chapM').hidden=true;$('modal').hidden=true;$('bReset').hidden=true;$('bBack3').textContent=T('← Mapa','← Map');
+    const gg=GAMES.find(x=>x.id===sc.id);$('pt').textContent=T('Cap. ','Ch. ')+(chIdx(sc.id)+1)+' · '+T(...gg.n);if($('fr').dataset.id!==h){$('fr').dataset.id=h;$('fr').src='games/'+sc.id+'.html?story=1'}document.body.style.overflow='hidden';return}
+  $('bReset').hidden=false;$('bBack3').textContent=T('← Juegos','← Games');$('storyP').hidden=h!=='historia';if(h==='historia'){texts();renderStory()}
+  $('home').hidden=!!h&&h!=='inicio';$('pick').hidden=h!=='jugar';$('achs').hidden=h!=='logros';$('shopP').hidden=h!=='tienda';$('play').hidden=!g;if(h==='tienda'){texts();renderShop()}
+  if(g){$('pt').textContent=T(...g.n);if($('fr').dataset.id!==g.id){$('fr').dataset.id=g.id;$('fr').src='games/'+g.id+'.html'}document.body.style.overflow='hidden'}
+  else{if($('fr').dataset.id){$('fr').dataset.id='';$('fr').src='about:blank'}document.body.style.overflow=''}
+  if(h==='jugar')renderPick();if(h==='logros')renderAch();if(!h||h==='inicio')texts();
+  if(h==='jugar'||h==='logros'||h==='tienda'||h==='historia'||!h)scrollTo(0,0)}
+$('fr').addEventListener('load',()=>{try{$('fr').contentWindow.focus()}catch(e){}});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.g');if(!b)return;const g=GAMES.find(x=>x.id===b.dataset.id);if(!isUnl(g.id))return lockedMsg(g);location.hash=g.id});
+$('bPlay').onclick=()=>location.hash='jugar';$('bShop').onclick=()=>location.hash='tienda';$('bBack4').onclick=()=>location.hash='inicio';$('bAch').onclick=()=>location.hash='logros';
+$('bBack1').onclick=$('bBack2').onclick=()=>location.hash='inicio';$('bBack3').onclick=()=>location.hash=location.hash.startsWith('#cap-')?'historia':'jugar';
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('arcade-lang',lang)}catch(e){}texts()});
+addEventListener('message',e=>{if(e.data&&e.data.type==='arcade-report')check(true)});
+addEventListener('hashchange',route);
+// ===== Modo historia =====
+const unl=()=>getJ('arcade-unlocked',[]);
+const isUnl=id=>unl().includes(id);
+const chIdx=id=>STORY.findIndex(c=>c.id===id);
+const avail=i=>i===0||isUnl(STORY[i-1].id)||isUnl(STORY[i].id);
+function renderStory(){const u=unl(),n=STORY.filter(c=>u.includes(c.id)).length;$('stCnt').textContent=`${n}/${STORY.length}`;$('stBar').style.width=n/STORY.length*100+'%';
+  $('bEnd').hidden=n<STORY.length;
+  $('chaps').innerHTML=STORY.map((c,i)=>{const g=GAMES.find(x=>x.id===c.id),d=u.includes(c.id),av=avail(i),cls=d?'done':av?'cur':'lock';
+    return `<button class="ch ${cls}" data-i="${i}"${cls==='lock'?' aria-disabled="true"':''}><span class="num">${d?'✓':i+1}</span><span class="cn"><b>${esc(T('Capítulo ','Chapter ')+(i+1)+' · '+T(...g.n))}</b><span>${cls==='lock'?'🔒 '+esc(T('Bloqueado','Locked')):c.ic+' '+esc(T('Jefe: ','Boss: ')+T(...c.boss))}</span></span></button>`}).join('');
+  const cur=$('chaps').querySelector('.ch.cur');if(cur&&!$('storyP').hidden)setTimeout(()=>cur.scrollIntoView({block:'center',behavior:'smooth'}),100)}
+function openChap(i){const c=STORY[i],g=GAMES.find(x=>x.id===c.id);$('cIc').textContent=c.ic;$('cT').textContent=T('Capítulo ','Chapter ')+(i+1)+': '+T(...g.n);
+  $('cP').textContent=T(`Misión: consigue ${c.goal} ${c.u[0]}. Luego aparecerá el jefe final, ${c.boss[0]}: quítale ${c.hp} ${c.u[0]} de vida${c.time?` en ${c.time} segundos`:' antes de que termine el juego'} para desbloquear este juego.`,`Mission: get ${c.goal} ${c.u[1]}. Then the final boss, ${c.boss[1]}, appears: take away ${c.hp} ${c.u[1]} of health${c.time?` within ${c.time} seconds`:' before the game ends'} to unlock this game.`);
+  $('cNo').textContent=T('Cerrar','Close');$('cYes').textContent=T('▶ Jugar capítulo','▶ Play chapter');$('chapM').hidden=false;$('cYes').focus();$('cYes').onclick=()=>{$('chapM').hidden=true;location.hash='cap-'+c.id}}
+$('cNo').onclick=()=>$('chapM').hidden=true;
+$('chaps').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b)return;const i=+b.dataset.i;if(!avail(i)){b.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],250);return}openChap(i)});
+function lockedMsg(g){const i=chIdx(g.id);$('mT').textContent='🔒 '+T(...g.n);$('mP').textContent=T(`Este juego está bloqueado. Véncelo en el Capítulo ${i+1} del modo historia para jugarlo cuando quieras.`,`This game is locked. Beat it in Chapter ${i+1} of story mode to play it anytime.`);
+  $('mNo').textContent=T('Cerrar','Close');$('mYes').textContent=T('Ir al modo historia','Go to story mode');$('mYes').style.background='var(--pink)';$('modal').hidden=false;$('mYes').onclick=()=>{$('modal').hidden=true;$('mYes').style.background='';goStory()}}
+function goStory(){if(!getJ('arcade-intro',0)){location.hash='historia';playCut('intro')}else location.hash='historia'}
+// ----- Escenas animadas -----
+const CUT={
+ intro:[
+  {t:['Cali, una noche de lluvia. Leo corre a refugiarse en una vieja tienda de barrio.','Cali, a rainy night. Leo runs for shelter inside an old corner shop.'],f:()=>{reset();walk(390,2.6)}},
+  {t:['Al fondo, entre las estanterías, hay una maquinita de arcade que nadie recuerda haber visto antes.','At the back, between the shelves, stands an arcade machine nobody remembers seeing before.'],f:()=>walk(475,1.2)},
+  {t:['En la máquina hay una placa dorada con una inscripción. Leo se acerca a leerla…','There’s a golden plaque on the machine with an inscription. Leo leans in to read it…'],f:()=>plaque(['«Quien lea estas palabras en voz alta entrará al Valle de los Juegos. Solo saldrá quien venza a los treinta guardianes.»','“Whoever reads these words aloud shall enter the Valley of Games. Only one who defeats the thirty guardians may leave.”'])},
+  {t:['Leo la lee en voz alta y se ríe.','Leo reads it aloud and laughs.'],f:()=>{plaque(null);bubble(['¿Treinta guardianes? ¡Qué chistoso!','Thirty guardians? That’s funny!'])}},
+  {t:['De repente, la pantalla se enciende con una luz enorme… ¡y la maquinita se lo traga!','Suddenly the screen bursts with a blinding light… and the machine swallows him!'],f:()=>{bubble(null);suck()}},
+  {t:['Leo despierta dentro del Valle de los Juegos. Para volver a casa tendrá que superar 30 capítulos y vencer a sus 30 jefes. Cada jefe que venzas desbloquea su juego.','Leo wakes up inside the Valley of Games. To get home he must clear 30 chapters and defeat their 30 bosses. Every boss you beat unlocks its game.'],f:()=>title(['Modo historia','Story mode'])}],
+ end:[
+  {t:['Leo vence a la Reina de las Frutas, la última guardiana del Valle.','Leo defeats the Fruit Queen, the last guardian of the Valley.'],f:()=>{reset();$S('#man').style.transition='none';setMan(640,175,.05,720,0);glow(1)}},
+  {t:['La pantalla vuelve a brillar… ¡y la maquinita lo devuelve a la tienda!','The screen glows again… and the machine sends him back to the shop!'],f:()=>spit()},
+  {t:['En la placa dorada aparece un mensaje nuevo.','A new message appears on the golden plaque.'],f:()=>plaque(['«Gracias, héroe del Valle. Los treinta guardianes ahora son tus amigos. Vuelve a jugar cuando quieras.»','“Thank you, hero of the Valley. The thirty guardians are now your friends. Come back and play anytime.”'])},
+  {t:['Leo sonríe. Ahora los 30 juegos son suyos… y tuyos.','Leo smiles. Now all 30 games are his… and yours.'],f:()=>{plaque(null);bubble(['¡Lo logré! ¿Jugamos otra?','I did it! One more game?'])}},
+  {t:['¡Felicidades! Completaste el modo historia.','Congratulations! You completed story mode.'],f:()=>{bubble(null);title(['¡Fin!','The end!'])}}]};
+const $S=q=>$('scene').querySelector(q);
+let cutK='intro',cutI=0,typ=null;
+function setMan(x,y,s,r,dur){const m=$S('#man'),mi=$S('#manIn');m.style.transition=`transform ${dur}s linear`;m.style.transform=`translate(${x}px,${y}px)`;mi.style.transition=`transform ${dur}s ease-in`;mi.style.transform=`scale(${s}) rotate(${r}deg)`}
+function reset(){const m=$S('#man');m.classList.remove('walk');m.style.transition='none';$S('#manIn').style.transition='none';m.style.transform='translate(-120px,360px)';$S('#manIn').style.transform='none';
+  $S('#man').style.opacity=1;glow(0);$S('#dark').style.opacity=0;$S('#cutTitle').style.opacity=0;$S('#bub').style.opacity=0;$('plq').classList.remove('on');m.getBoundingClientRect()}
+function walk(x,d){const m=$S('#man');m.classList.add('walk');requestAnimationFrame(()=>{m.style.transition=`transform ${d}s linear`;m.style.transform=`translate(${x}px,360px)`});setTimeout(()=>m.classList.remove('walk'),d*1000)}
+let vPlq=null,vBub=null;
+function plaque(t){if(!t){$('plq').classList.remove('on');return}vPlq=T(...t);$('plq').textContent=vPlq;$('plq').classList.add('on')}
+function bubble(t){if(!t){$S('#bub').style.opacity=0;return}vBub=T(...t);$S('#bubT').textContent=vBub;$S('#bub').style.opacity=1}
+// Voces de la intro y el final (voces del navegador)
+const SY=window.speechSynthesis;let voiceOn=true;try{voiceOn=localStorage.getItem('arcade-voice')!=='0'}catch(e){}
+function pickVoices(){const all=SY?SY.getVoices():[],pre=lang==='en'?'en':'es',L=all.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(pre));const pref=lang==='en'?['en-US','en-GB']:['es-CO','es-MX','es-US','es-419','es-ES'];L.sort((a,b)=>{const ia=pref.indexOf(a.lang),ib=pref.indexOf(b.lang);return(ia<0?9:ia)-(ib<0?9:ib)});return L}
+function say(text,role){if(!voiceOn||!SY||!text)return;try{const u=new SpeechSynthesisUtterance(text.replace(/[«»“”]/g,'')),V=pickVoices();u.lang=lang==='en'?'en-US':'es-ES';
+  const male=V.find(v=>/jorge|diego|juan|pablo|carlos|male|hombre|enrique|alvaro|raul|daniel|david|tom|alex|fred/i.test(v.name));
+  if(role==='leo'){u.voice=male||V[1]||V[0]||null;u.pitch=1.15;u.rate=1.05}else if(role==='plq'){u.voice=V[0]||null;u.pitch=.55;u.rate=.82}else{u.voice=V.find(v=>v!==male)||V[0]||null;u.pitch=1;u.rate=.98}
+  SY.speak(u)}catch(e){}}
+function hush(){try{SY&&SY.cancel()}catch(e){}}
+function voiceLabel(){$('cutVoice').textContent=(voiceOn?'🔊 ':'🔇 ')+T('Voz','Voice');$('cutVoice').setAttribute('aria-pressed',voiceOn)}
+$('cutVoice').onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem('arcade-voice',voiceOn?'1':'0')}catch(e){}voiceLabel();if(!voiceOn)hush();else{const st=CUT[cutK][cutI];say(T(...st.t),'n')}};
+if(SY&&SY.addEventListener)SY.addEventListener('voiceschanged',()=>{});
+function glow(on){const g=$S('#glow');g.style.opacity=on?1:0;g.style.transform=on?'scale(4)':'scale(1)'}
+function flash(){$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,450)}
+function sparks(){const g=$S('#spk');g.innerHTML=Array.from({length:24},()=>{const a=Math.random()*6.28,d=40+Math.random()*160;return `<circle cx="${640+Math.cos(a)*d}" cy="${174+Math.sin(a)*d}" r="${2+Math.random()*4}"/>`}).join('');g.style.opacity=1;setTimeout(()=>g.style.opacity=0,1600)}
+function suck(){glow(1);sparks();const m=$S('#man');m.classList.remove('walk');setTimeout(()=>{setMan(640,178,.04,720,1.8)},300);setTimeout(()=>{flash();$S('#man').style.opacity=0},2000);setTimeout(()=>glow(0),2600)}
+function spit(){flash();sparks();setTimeout(()=>{setMan(470,360,1,0,1.4)},200);setTimeout(()=>glow(0),1400)}
+function title(t){$S('#dark').style.opacity=1;const e=$S('#cutTitle');e.textContent=T(...t);e.style.opacity=1}
+function typeOut(s){clearInterval(typ);const p=$('cutTxt');p.textContent='';let i=0;typ=setInterval(()=>{p.textContent=s.slice(0,++i);if(i>=s.length){clearInterval(typ);typ=null}},22)}
+function showStep(){const st=CUT[cutK][cutI];hush();vPlq=vBub=null;st.f();typeOut(T(...st.t));say(T(...st.t),'n');if(vPlq)say(vPlq,'plq');if(vBub)say(vBub,'leo');$('cutNext').textContent=cutI===CUT[cutK].length-1?(cutK==='intro'?T('¡Comenzar aventura!','Start the adventure!'):T('Cerrar','Close')):T('Siguiente ▶','Next ▶')}
+function playCut(k){cutK=k;cutI=0;$('cut').hidden=false;$('cutSkip').textContent=T('Saltar','Skip');voiceLabel();document.body.style.overflow='hidden';showStep();$('cutNext').focus()}
+function endCut(){clearInterval(typ);hush();$('cut').hidden=true;document.body.style.overflow='';setJ(cutK==='intro'?'arcade-intro':'arcade-ending',1);renderStory()}
+$('cutNext').onclick=()=>{if(typ){clearInterval(typ);typ=null;$('cutTxt').textContent=T(...CUT[cutK][cutI].t);return}if(cutI<CUT[cutK].length-1){cutI++;showStep()}else endCut()};
+$('cutSkip').onclick=endCut;
+$('bStory').onclick=goStory;$('bBack5').onclick=()=>location.hash='inicio';$('bIntro').onclick=()=>playCut('intro');$('bEnd').onclick=()=>playCut('end');
+addEventListener('message',e=>{const d=e.data||{};
+  if(d.type==='story-win'){const u=unl();if(!u.includes(d.id)){u.push(d.id);setJ('arcade-unlocked',u);const g=GAMES.find(x=>x.id===d.id);showToastText(T('¡Desbloqueaste ','Unlocked: ')+T(...g.n)+T(' en el modo normal!',''));check(true)}}
+  if(d.type==='story-exit'){location.hash='historia';if(unl().length>=STORY.length&&!getJ('arcade-ending',0))setTimeout(()=>playCut('end'),300)}});
+check(false);texts();route();
+}
+</script>
+</body>
+</html>

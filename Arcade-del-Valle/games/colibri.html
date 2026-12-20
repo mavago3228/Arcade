@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colibrí: vuelo del néctar</title>
+<meta name="claude:search" content="Juego de arcade en el navegador donde guías a un colibrí por una selva tropical al atardecer. Mantienes pulsado para subir y sueltas para bajar, recoges néctar de heliconias para no quedarte sin energía y esquivas avispas, lianas y ramas. Estilo póster ilustrado con montañas en capas, ciclo de día y noche y luciérnagas. Similar a juegos de vuelo infinito tipo helicóptero o Flappy Bird.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f3d2e,#08241b);--ink:#f4fbe9;--pink:#ff3d7f;--gold:#ffc23d;--leaf:#3fbf6a;--panel:light-dark(#14503c,#0d3326)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="story.css">
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:14px 16px 28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800;color:var(--ink)}
+h1 b{color:var(--pink)}
+.tools{display:flex;gap:8px}
+.tools button{min-height:44px;min-width:44px;padding:0 14px;border-radius:14px;border:0;background:var(--panel);color:var(--ink);font-weight:700}
+.stage{position:relative;height:min(72vh,620px);min-height:360px;border-radius:24px;overflow:hidden;border:6px solid #1d6a4f;box-shadow:0 0 0 3px #08241b,0 18px 40px #0006;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;inset:12px 14px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;font-weight:800;text-shadow:0 2px 0 #0007}
+.hud .sc{font-size:28px;line-height:1}
+.hud .sc small{display:block;font-size:14px;font-weight:600;opacity:.85}
+.bar{width:min(220px,40vw);height:16px;border-radius:9px;background:#0007;overflow:hidden;border:2px solid #fff4}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .1s}
+.lives{font-size:20px;text-align:right;letter-spacing:2px;color:var(--pink)}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#08241bcc;text-align:center;padding:20px}
+.ov[hidden]{display:none}
+.card{max-width:440px}
+.card h2{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 8px;color:var(--gold)}
+.card p{margin:0 0 16px;font-size:17px}
+.go{min-height:52px;padding:0 30px;border:0;border-radius:16px;background:var(--pink);color:#fff;font-size:22px;font-weight:800;box-shadow:0 5px 0 #a8124a}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a8124a}
+.big{font-size:56px;font-weight:800;color:var(--ink);line-height:1;margin:6px 0}
+.rec{color:var(--gold);font-weight:700}
+</style>
+<div class="wrap">
+<header>
+  <h1>Colibr<b>í</b></h1>
+  <div class="tools">
+    <button id="bPause" data-ta="Pausar|Pause">⏸ <span data-t="Pausa|Pause">Pausa</span></button>
+    <button id="bSound" data-ta="Sonido|Sound">🔊</button>
+  </div>
+</header>
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div class="sc"><span id="hScore">0</span><small><span data-t="Récord|Best">Récord</span> <span id="hBest">0</span></small></div>
+    <div><div class="bar" ><i id="hEn"></i></div><div class="lives" id="hLives">♥♥♥</div></div>
+  </div>
+  <div class="ov" id="ov">
+    <div class="card" id="card">
+      <h2 data-t="Vuelo del néctar|Nectar flight">Vuelo del néctar</h2>
+      <p data-t="Mantén pulsado (clic, toque o barra espaciadora) para subir y suelta para bajar. Bebe néctar de las heliconias para no quedarte sin energía y esquiva avispas, lianas y ramas.|Hold down (click, tap or space bar) to fly up and let go to drop. Drink nectar from the heliconias so you don’t run out of energy, and dodge wasps, vines and branches.">x</p>
+      <button class="go" id="bGo" data-t="¡A volar!|Fly!">¡A volar!</button>
+    </div>
+  </div>
+</div>
+</div>
+<style>
+.help{max-width:1100px;margin:0 auto;padding:0 16px 36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.help div{background:var(--panel);border-radius:18px;padding:14px 16px}
+.help b{display:block;font-size:19px;color:var(--gold)}
+.help span{font-size:16px;opacity:.92}
+</style>
+<section class="help">
+  <div><b data-t="Néctar|Nectar">x</b><span data-t="Cada flor da energía y puntos. Encadena flores sin fallar y el multiplicador sube hasta ×5.|Every flower gives energy and points. Chain flowers without missing and the multiplier goes up to ×5.">x</span></div>
+  <div><b data-t="Peligros|Dangers">x</b><span data-t="Avispas, lianas y ramas te quitan un corazón. Tienes tres, y puedes recuperarlos atrapando los corazones que flotan. El mango dorado te llena la energía y el escudo azul te protege 6 segundos.|Wasps, vines and branches take a heart. You have three, and you can win them back by catching floating hearts. Golden mangoes refill your energy and blue shields protect you for 6 seconds.">x</span></div>
+  <div><b data-t="Día y noche|Day and night">x</b><span data-t="Cuanto más lejos vuelas, más rápido va todo. De noche, las luciérnagas dan bonus.|The farther you fly, the faster it gets. At night, fireflies give bonus points.">x</span></div>
+  <div><b data-t="Teclas|Keys">x</b><span data-t="Espacio, ↑ o W para subir. P o Esc para pausar.|Space, ↑ or W to fly up. P or Esc to pause.">x</span></div>
+</section>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('colibri');
+G.prog=()=>Math.floor(S.score);
+G.ownPause=true;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
+const $=id=>document.getElementById(id);
+const H=540;let W=900,scale=1;
+let best=0;try{best=+localStorage.getItem('colibri-best')||0}catch(e){}
+let sound=true;try{sound=localStorage.getItem('colibri-sound')!=='0'}catch(e){}
+let AC=null;
+function beep(f,d=.08,type='sine',v=.08){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+function resize(){const r=stage.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);cv.width=r.width*dpr;cv.height=r.height*dpr;scale=cv.height/H;W=cv.width/scale}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+// montañas precomputadas
+function ridge(seed,amp,base){const p=[];for(let i=0;i<=60;i++){const x=i/60;p.push(base-amp*(.55*Math.sin(x*6.28*2+seed)+.3*Math.sin(x*6.28*5+seed*2)+.15*Math.sin(x*6.28*11+seed*3)))}return p}
+const ridges=[{p:ridge(1,40,300),sp:.06,c:[[120,150,190],[230,120,120],[40,40,90],[150,130,190]]},{p:ridge(4,50,360),sp:.15,c:[[70,130,120],[160,70,90],[20,40,60],[90,110,140]]},{p:ridge(7,35,430),sp:.32,c:[[30,100,70],[90,40,60],[10,30,35],[50,80,90]]}];
+const skies=[[[120,200,240],[200,240,220]],[[250,120,90],[255,200,120]],[[15,20,55],[40,40,90]],[[150,120,200],[255,190,170]]];
+
+let S,hold=false,state='menu',last=0;
+function newGame(){S={shield:0,y:H/2,vy:0,dist:0,score:0,en:100,lives:3,inv:0,combo:0,objs:[],parts:[],next:400,t:0,wing:0}}
+newGame();
+
+function lerp(a,b,t){return a+(b-a)*t}
+function mix(c1,c2,t){return c1.map((v,i)=>Math.round(lerp(v,c2[i],t)))}
+function phase(){const p=(S.dist/9000)%4,i=Math.floor(p),f=p-i;return[i,(i+1)%4,f*f*(3-2*f)]}
+function rgb(c){return`rgb(${c[0]},${c[1]},${c[2]})`}
+function isNight(){const[i,j,f]=phase();return(i===2)||(i===1&&f>.6)}
+
+function spawn(){
+  const sp=speed(),x=W+60,r=Math.random();
+  if(r<.32){const len=120+Math.random()*(H*.42);S.objs.push({k:'vine',x,w:26,h:len,top:true});addFlower(x+40,len+60+Math.random()*120)}
+  else if(r<.6){const len=110+Math.random()*(H*.4);S.objs.push({k:'branch',x,w:34,h:len,top:false});addFlower(x+40,H-len-60-Math.random()*120)}
+  else if(r<.85){const y=80+Math.random()*(H-160);S.objs.push({k:'wasp',x,y0:y,y,ph:Math.random()*6,amp:30+Math.random()*60});addFlower(x+150,y>H/2?y-150:y+150)}
+  else{const y=60+Math.random()*(H-120);for(let i=0;i<3;i++)addFlower(x+i*70,y+Math.sin(i)*40)}
+  if(Math.random()<.08)S.objs.push({k:'gold',x:x+300,y:70+Math.random()*(H-140),ph:0});
+  else if(Math.random()<.06)S.objs.push({k:'shield',x:x+300,y:70+Math.random()*(H-140),ph:0});
+  if(S.lives<3&&Math.random()<.14)S.objs.push({k:'heart',x:x+230,y:70+Math.random()*(H-140),ph:0});
+  if(isNight()&&Math.random()<.5)S.objs.push({k:'fly',x:x+90,y:60+Math.random()*(H-120),ph:Math.random()*6});
+  S.next=S.dist+Math.max(190,330-sp*.25)+Math.random()*120;
+}
+function addFlower(x,y){S.objs.push({k:'flower',x,y:Math.max(50,Math.min(H-50,y)),ph:Math.random()*6})}
+function speed(){return Math.min(540,230+S.dist*.012)}
+
+function hit(){if(S.inv>0||S.shield>0)return;S.lives--;S.inv=1.6;S.combo=0;beep(140,.25,'square',.06);burst(W*.28,S.y,'#ff6b6b',14);if(S.lives<=0)end()}
+function burst(x,y,c,n){for(let i=0;i<n;i++)S.parts.push({x,y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,l:.6,c})}
+function end(){state='over';G.report('colibri',{s:Math.floor(S.score)});if(S.score>best){best=S.score;try{localStorage.setItem('colibri-best',best)}catch(e){}}showOver()}
+
+function update(dt){
+  S.t+=dt;S.wing+=dt*40;
+  const sp=speed();S.dist+=sp*dt;S.score+=Math.floor(sp*dt*.05*10)/10;
+  S.vy+=(hold?-1500:1050)*dt;S.vy=Math.max(-420,Math.min(460,S.vy));S.y+=S.vy*dt;
+  if(S.y<22){S.y=22;S.vy=0}if(S.y>H-22){S.y=H-22;S.vy=0}
+  S.en-=(8+sp*.012)*dt;if(S.en<=0){S.en=0;S.lives=0;end();return}
+  if(S.inv>0)S.inv-=dt;if(S.shield>0)S.shield-=dt;
+  if(S.dist>S.next)spawn();
+  const bx=W*.28,by=S.y,br=16;
+  for(const o of S.objs){
+    o.x-=sp*dt;
+    if(o.k==='wasp'){o.ph+=dt*3;o.y=o.y0+Math.sin(o.ph)*o.amp;o.x-=40*dt;if(Math.hypot(o.x-bx,o.y-by)<br+16)hit()}
+    else if(o.k==='vine'||o.k==='branch'){const ry=o.top?0:H-o.h,cx=Math.max(o.x-o.w/2,Math.min(bx,o.x+o.w/2)),cy=Math.max(ry,Math.min(by,ry+o.h));if(Math.hypot(cx-bx,cy-by)<br)hit()}
+    else if(o.k==='flower'&&!o.got){o.ph+=dt*2;if(Math.hypot(o.x-bx,o.y-by)<br+22){o.got=1;S.combo=Math.min(5,S.combo+1);S.score+=10*S.combo;S.en=Math.min(100,S.en+16);beep(660+S.combo*120,.09);burst(o.x,o.y,'#ffc23d',10)}}
+    else if((o.k==='gold'||o.k==='shield')&&!o.got){o.ph+=dt*3;if(Math.hypot(o.x-bx,o.y+Math.sin(o.ph)*8-by)<br+20){o.got=1;if(o.k==='gold'){S.en=100;S.score+=25;G.flash(G.t('¡Mango dorado! Energía llena','Golden mango! Full energy'));burst(o.x,o.y,'#ffd700',18)}else{S.shield=6;G.flash(G.t('¡Escudo por 6 segundos!','Shield for 6 seconds!'));burst(o.x,o.y,'#8af0ff',18)}beep(784,.1,'triangle');beep(1175,.18,'triangle')}}
+    else if(o.k==='heart'&&!o.got){o.ph+=dt*3;if(Math.hypot(o.x-bx,o.y+Math.sin(o.ph)*8-by)<br+18){o.got=1;S.lives=Math.min(3,S.lives+1);beep(523,.1,'triangle');beep(784,.15,'triangle');burst(o.x,o.y,'#ff3d7f',14)}}
+    else if(o.k==='fly'&&!o.got){o.ph+=dt*4;if(Math.hypot(o.x-bx,o.y+Math.sin(o.ph)*10-by)<br+14){o.got=1;S.score+=50;S.en=Math.min(100,S.en+8);beep(1200,.12,'triangle');burst(o.x,o.y,'#eaff7a',12)}}
+  }
+  for(const o of S.objs)if(o.k==='flower'&&!o.got&&!o.miss&&o.x<bx-30){o.miss=1;S.combo=0}
+  S.objs=S.objs.filter(o=>o.x>-120);
+  for(const p of S.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}S.parts=S.parts.filter(p=>p.l>0);
+}
+
+function drawBg(){
+  const[i,j,f]=phase();
+  const top=mix(skies[i][0],skies[j][0],f),bot=mix(skies[i][1],skies[j][1],f);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,rgb(top));g.addColorStop(1,rgb(bot));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // sol / luna
+  const night=i===2||(i===1&&f>.5)||(i===3&&f<.3);
+  ctx.fillStyle=night?'#fdf6d8':'#fff3b0';ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(W*.78,110+(i===1?f*80:0),night?30:46,0,7);ctx.fill();ctx.globalAlpha=1;
+  if(night){ctx.fillStyle='#fff';for(let k=0;k<40;k++){const sx=(k*137.5)%W,sy=(k*61)%(H*.5);ctx.globalAlpha=.4+.4*Math.sin(S.t*2+k);ctx.fillRect(sx,sy,2,2)}ctx.globalAlpha=1}
+  for(const r of ridges){
+    ctx.fillStyle=rgb(mix(r.c[i],r.c[j],f));const off=(S.dist*r.sp)%W;ctx.beginPath();ctx.moveTo(0,H);
+    for(let rep=-1;rep<2;rep++)r.p.forEach((y,k)=>ctx.lineTo(rep*W+k/60*W-off+W,y));
+    ctx.lineTo(W*3,H);ctx.closePath();ctx.fill();
+  }
+  // palmas cercanas
+  const pc=rgb(mix([20,70,45],[5,20,20],(i===2?1:i===1?f:i===3?1-f:0)));
+  const off=(S.dist*.6)%340;
+  for(let x=-off;x<W+340;x+=340)palm(x+120,H,pc);
+  // río
+  ctx.fillStyle=night?'#12304a':'#2f8fa8';ctx.fillRect(0,H-14,W,14);
+}
+function palm(x,y,c){ctx.strokeStyle=c;ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+20,y-120,x+5,y-210);ctx.stroke();ctx.fillStyle=c;
+  for(let a=0;a<6;a++){const an=-Math.PI/2+(a-2.5)*.55;ctx.beginPath();ctx.moveTo(x+5,y-210);ctx.quadraticCurveTo(x+5+Math.cos(an)*60,y-210+Math.sin(an)*60-20,x+5+Math.cos(an)*95,y-210+Math.sin(an)*95+25);ctx.quadraticCurveTo(x+5+Math.cos(an)*55,y-210+Math.sin(an)*50,x+5,y-210);ctx.fill()}}
+
+function drawObj(o){
+  if(o.k==='vine'){ctx.fillStyle='#2b7a3d';ctx.fillRect(o.x-6,0,12,o.h);ctx.fillStyle='#46b35c';for(let y=20;y<o.h;y+=34){ctx.beginPath();ctx.ellipse(o.x+(y%68?12:-12),y,14,7,(y%68?.5:-.5),0,7);ctx.fill()}ctx.fillStyle='#8a4fd8';ctx.beginPath();ctx.arc(o.x,o.h,9,0,7);ctx.fill()}
+  else if(o.k==='branch'){const y=H-o.h;ctx.fillStyle='#6b4226';ctx.beginPath();ctx.moveTo(o.x-o.w/2,H);ctx.lineTo(o.x-8,y);ctx.lineTo(o.x+8,y);ctx.lineTo(o.x+o.w/2,H);ctx.fill();ctx.fillStyle='#3b9b4f';for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(o.x+(k-1)*16,y+6+k*4,22,12,(k-1)*.4,0,7);ctx.fill()}}
+  else if(o.k==='wasp'){ctx.save();ctx.translate(o.x,o.y);ctx.fillStyle='#ffffffaa';const fl=Math.sin(S.t*60)*4;ctx.beginPath();ctx.ellipse(-2,-14-fl,9,14,-.3,0,7);ctx.ellipse(6,-14+fl,9,13,.3,0,7);ctx.fill();
+    ctx.fillStyle='#ffcc00';ctx.beginPath();ctx.ellipse(0,0,18,11,0,0,7);ctx.fill();ctx.fillStyle='#1a1a1a';ctx.fillRect(-6,-10,5,20);ctx.fillRect(4,-10,5,20);ctx.beginPath();ctx.arc(-17,-1,6,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(26,3);ctx.lineTo(17,5);ctx.fill();ctx.fillStyle='#ff3030';ctx.beginPath();ctx.arc(-19,-3,2,0,7);ctx.fill();ctx.restore()}
+  else if(o.k==='flower'&&!o.got){ctx.save();ctx.translate(o.x,o.y+Math.sin(o.ph)*4);ctx.fillStyle='#ffc23d33';ctx.beginPath();ctx.arc(0,0,28,0,7);ctx.fill();ctx.strokeStyle='#2b7a3d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-30);ctx.lineTo(0,26);ctx.stroke();
+    for(let k=0;k<4;k++){const yy=-22+k*13,s=k%2?1:-1;ctx.fillStyle=k%2?'#ff3d7f':'#ff7a2e';ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(s*20,yy+3);ctx.lineTo(0,yy+11);ctx.fill();ctx.fillStyle='#ffd54a';ctx.fillRect(s*16-1,yy+1,3,3)}ctx.restore()}
+  else if(o.k==='gold'&&!o.got){const y=o.y+Math.sin(o.ph)*8;ctx.save();ctx.translate(o.x,y);ctx.fillStyle='#ffd70055';ctx.beginPath();ctx.arc(0,0,28+Math.sin(o.ph*3)*3,0,7);ctx.fill();const g=ctx.createRadialGradient(-6,-6,2,0,0,18);g.addColorStop(0,'#fff6a0');g.addColorStop(1,'#e8a800');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,18,14,.4,0,7);ctx.fill();ctx.fillStyle='#2f9e4a';ctx.beginPath();ctx.ellipse(8,-15,9,4,-.5,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-9,-8,4,4);ctx.restore()}
+  else if(o.k==='shield'&&!o.got){const y=o.y+Math.sin(o.ph)*8;ctx.save();ctx.translate(o.x,y);ctx.fillStyle='#8af0ff44';ctx.beginPath();ctx.arc(0,0,24,0,7);ctx.fill();ctx.strokeStyle='#8af0ff';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#2fb3d8';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(11,-8);ctx.lineTo(9,6);ctx.lineTo(0,13);ctx.lineTo(-9,6);ctx.lineTo(-11,-8);ctx.closePath();ctx.fill();ctx.restore()}
+  else if(o.k==='heart'&&!o.got){const y=o.y+Math.sin(o.ph)*8,s=1+Math.sin(o.ph*2)*.08;ctx.save();ctx.translate(o.x,y);ctx.scale(s,s);ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.arc(0,0,26,0,7);ctx.fill();ctx.fillStyle='#ff3d7f';ctx.beginPath();ctx.moveTo(0,14);ctx.bezierCurveTo(-26,-4,-12,-24,0,-10);ctx.bezierCurveTo(12,-24,26,-4,0,14);ctx.fill();ctx.fillStyle='#ffffff99';ctx.beginPath();ctx.arc(-7,-8,4,0,7);ctx.fill();ctx.restore()}
+  else if(o.k==='fly'&&!o.got){const y=o.y+Math.sin(o.ph)*10;ctx.fillStyle='#eaff7a55';ctx.beginPath();ctx.arc(o.x,y,16,0,7);ctx.fill();ctx.fillStyle='#f4ff9a';ctx.beginPath();ctx.arc(o.x,y,5,0,7);ctx.fill()}
+}
+
+function drawBird(){
+  const x=W*.28,y=S.y,tilt=Math.max(-.4,Math.min(.4,S.vy/900));
+  if(S.inv>0&&Math.floor(S.inv*12)%2)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
+  // cola
+  ctx.fillStyle='#14614a';ctx.beginPath();ctx.moveTo(-14,2);ctx.lineTo(-34,-6);ctx.lineTo(-30,4);ctx.lineTo(-36,12);ctx.closePath();ctx.fill();
+  // ala trasera
+  const w=Math.sin(S.wing);ctx.fillStyle='#9fe8d0aa';ctx.beginPath();ctx.ellipse(-4,-10,7,22,-1.2+w*.9,0,7);ctx.fill();
+  // cuerpo
+  const g=ctx.createLinearGradient(0,-12,0,12);g.addColorStop(0,K.body[0]);g.addColorStop(1,K.body[1]);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,19,11,0,0,7);ctx.fill();
+  // garganta
+  ctx.fillStyle=K.throat;ctx.beginPath();ctx.ellipse(11,5,8,6,.3,0,7);ctx.fill();
+  // cabeza
+  ctx.fillStyle=K.head;ctx.beginPath();ctx.arc(14,-4,9,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(17,-6,3.2,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(18,-6,1.8,0,7);ctx.fill();
+  // pico
+  ctx.strokeStyle='#2a2a2a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(22,-3);ctx.lineTo(44,0);ctx.stroke();
+  if(K.acc==='glasses')G.acc(ctx,'glasses',15,-6,7);else if(K.acc==='scarf')G.acc(ctx,'scarf',9,5,9);else if(K.acc==='bow')G.acc(ctx,'bow',7,-11,6);else G.acc(ctx,K.acc,14,-11,K.acc==='hat'?10:8);
+  // ala delantera
+  ctx.fillStyle=K.wing+'cc';ctx.beginPath();ctx.ellipse(-2,-12,8,24,-1.1-w*.9,0,7);ctx.fill();
+  ctx.restore();
+  if(S.shield>0&&(S.shield>1.5||Math.floor(S.shield*8)%2)){ctx.strokeStyle='#8af0ff';ctx.lineWidth=4;ctx.fillStyle='#8af0ff22';ctx.beginPath();ctx.arc(x+6,y,40,0,7);ctx.fill();ctx.stroke()}
+}
+
+function draw(){
+  ctx.setTransform(scale,0,0,scale,0,0);
+  drawBg();
+  for(const o of S.objs)drawObj(o);
+  for(const p of S.parts){ctx.globalAlpha=Math.max(0,p.l/.6);ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
+  drawBird();
+  if(S.combo>1&&state==='play'){ctx.fillStyle='#ffc23d';ctx.font='800 26px "Baloo 2",sans-serif';ctx.fillText('×'+S.combo,W*.28-14,S.y-34)}
+  $('hScore').textContent=Math.floor(S.score);$('hBest').textContent=Math.floor(best);
+  $('hEn').style.width=S.en+'%';$('hLives').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(3-Math.max(0,S.lives));
+}
+
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state==='play')update(dt);else{S.t+=dt;S.wing+=dt*40;if(state==='menu'){S.dist+=60*dt;S.y=H/2+Math.sin(S.t*2)*30}}draw();requestAnimationFrame(loop)}
+
+const ov=$('ov'),card=$('card');
+function start(){newGame();state='play';ov.hidden=true;hold=false;beep(520,.1);beep(780,.12)}
+function showOver(){ov.hidden=false;const rec=S.score>=best&&S.score>0;card.innerHTML=`<h2>${S.en<=0?G.t('¡Sin energía!','Out of energy!'):G.t('¡Auch!','Ouch!')}</h2><div class="big">${Math.floor(S.score)}</div><p class="rec">${G.recLine(rec,Math.floor(best))}</p><p class="coins">${G.t(`+${G._earn} monedas 🪙`,`+${G._earn} coins 🪙`)}</p><p>${G.t(`Recorriste ${Math.floor(S.dist/100)} metros de selva.`,`You flew ${Math.floor(S.dist/100)} meters through the jungle.`)}</p><button class="go" id="bGo">${G.t('Otra vez','Play again')}</button>`;$('bGo').onclick=start;setTimeout(()=>$('bGo')?.focus(),50)}
+function pause(){if(state==='play'){state='pause';ov.hidden=false;card.innerHTML=`<h2>${G.t('En pausa','Paused')}</h2><p>${G.t('El colibrí está descansando en una rama.','The hummingbird is resting on a branch.')}</p><button class="go" id="bGo">${G.t('Seguir','Resume')}</button>`;$('bGo').onclick=resume}else if(state==='pause')resume()}
+function resume(){state='play';ov.hidden=true;hold=false}
+$('bGo').onclick=start;
+$('bPause').onclick=pause;G.ownPauseFn=pause;
+const setSnd=()=>{$('bSound').textContent=sound?'🔊':'🔇'};setSnd();
+$('bSound').onclick=()=>{sound=!sound;try{localStorage.setItem('colibri-sound',sound?'1':'0')}catch(e){}setSnd()};
+
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(state==='play'){hold=true;e.preventDefault()}});
+addEventListener('pointerup',()=>hold=false);addEventListener('pointercancel',()=>hold=false);
+addEventListener('keydown',e=>{
+  if([' ','ArrowUp','w','W'].includes(e.key)){if(e.target.tagName==='BUTTON'&&state!=='play')return;e.preventDefault();if(state==='play')hold=true;else if(state==='menu'||state==='over')start()}
+  if(['p','P','Escape'].includes(e.key))pause();
+});
+addEventListener('keyup',e=>{if([' ','ArrowUp','w','W'].includes(e.key))hold=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
+window.claude?.hot?.snapshot?.(()=>({best}));
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

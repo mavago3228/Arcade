@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mono saltarín</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span> m<small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span> m</small></div><div class="r"><small data-t="Muévete con el dedo o las flechas|Move with your finger or the arrows">Muévete con el dedo o las flechas</small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('saltos');
+G.prog=()=>height();
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const H=720,V=G.fit(st,cv,H),PW=86;
+let S,state='menu',keys={},tx=null,last=0,best=G.best('saltos-best');
+function plat(y){const h=-y/10,W=V.W,r=Math.random();const t=h>150&&r<.18?'b':h>60&&r<.38?'m':'n';return{x:20+Math.random()*(W-PW-40),y,w:PW,t,vx:t==='m'?(Math.random()<.5?-1:1)*(60+Math.min(120,h*.3)):0,spring:t==='n'&&Math.random()<.08,item:t!=='b'&&Math.random()<.035?'balloon':null,broke:0}}
+function reset(){S={x:V.W/2,y:H-120,vy:-800,cam:0,top:H-120,ps:[],hy:H-40,t:0,lift:0,face:1};S.ps.push({x:V.W/2-PW/2,y:H-40,w:PW,t:'n',vx:0});let y=H-40;while(y>-H){y-=90+Math.random()*30;S.ps.push(plat(y))}}
+reset();
+const height=()=>Math.max(0,Math.floor((H-120-S.top)/10));
+function upd(dt){const W=V.W;S.t+=dt;
+  if(keys.l){S.x-=420*dt;S.face=-1}if(keys.r){S.x+=420*dt;S.face=1}if(tx!=null){const d=tx-S.x;S.x+=d*Math.min(1,dt*8);if(Math.abs(d)>4)S.face=Math.sign(d)}
+  if(S.x<-20)S.x=W+20;if(S.x>W+20)S.x=-20;
+  if(S.lift>0){S.lift-=dt;S.vy=-900}else S.vy+=1500*dt;const py=S.y;S.y+=S.vy*dt;
+  if(S.vy>0)for(const p of S.ps){if(p.broke)continue;if(py<=p.y&&S.y>=p.y&&S.x>p.x-14&&S.x<p.x+p.w+14){
+    if(p.t==='b'){p.broke=1;G.beep(160,.12,'square',.05);continue}S.y=p.y;S.vy=p.spring?-1350:-820;G.beep(p.spring?880:440+Math.random()*80,.06,'triangle',.05);if(p.spring)G.flash(G.t('¡Resorte!','Spring!'));break}}
+  for(const p of S.ps){if(p.vx){p.x+=p.vx*dt;if(p.x<0||p.x>W-p.w)p.vx*=-1}if(p.broke)p.y+=500*dt;
+    if(p.item==='balloon'&&Math.hypot(S.x-(p.x+p.w/2),S.y-(p.y-40))<40){p.item=null;S.lift=2;G.beep(1046,.15,'triangle');G.flash(G.t('¡Globo! Vuelas hacia arriba','Balloon! Up you go'))}}
+  S.top=Math.min(S.top,S.y);S.cam=Math.min(S.cam,S.y-H*.45);
+  let minY=Math.min(...S.ps.map(p=>p.y));while(minY>S.cam-200){minY-=Math.min(150,85+(-minY)/120)+Math.random()*25;S.ps.push(plat(minY))}
+  S.ps=S.ps.filter(p=>p.y<S.cam+H+80);
+  if(S.y>S.cam+H+60)return over()}
+function monkey(x,y){ctx.save();ctx.translate(x,y);ctx.scale(S.face,1);const sq=S.vy<0?1:1.05;ctx.scale(1/sq,sq);
+  ctx.strokeStyle=K.body;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-14,-14);ctx.quadraticCurveTo(-34,-20,-30,-40);ctx.stroke();
+  ctx.fillStyle=K.body;ctx.beginPath();ctx.ellipse(0,-18,16,18,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(0,-44,16,0,7);ctx.fill();ctx.beginPath();ctx.arc(-15,-46,7,0,7);ctx.arc(15,-46,7,0,7);ctx.fill();
+  ctx.fillStyle=K.face;ctx.beginPath();ctx.ellipse(3,-40,11,10,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(0,-16,9,11,0,0,7);ctx.fill();
+  ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-1,-45,2.4,0,7);ctx.arc(8,-45,2.4,0,7);ctx.fill();ctx.strokeStyle='#5a3a20';ctx.lineWidth=2;ctx.beginPath();ctx.arc(4,-38,4,.2,2.9);ctx.stroke();
+  ctx.fillStyle=K.body;ctx.fillRect(-12,-4,8,8);ctx.fillRect(4,-4,8,8);
+  if(K.acc==='glasses')G.acc(ctx,'glasses',4,-45,9);else if(K.acc==='scarf')G.acc(ctx,'scarf',0,-28,13);else if(K.acc==='bow')G.acc(ctx,'bow',-10,-58,7);else G.acc(ctx,K.acc,0,-58,K.acc==='hat'?16:13);
+  if(S.lift>0){ctx.scale(sq,1/sq);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-60);ctx.lineTo(0,-110);ctx.stroke();ctx.fillStyle='#ff3d7f';ctx.beginPath();ctx.ellipse(0,-130,18,22,0,0,7);ctx.fill()}
+  ctx.restore()}
+function draw(){const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);const h=Math.min(1,height()/1500);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,G.mix(K.sky[0],'#05051a',h*.8));g.addColorStop(1,G.mix(K.sky[1],'#2a1a5a',h*.6));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffffff55';for(let i=0;i<8;i++){const y=((i*150-S.cam*.3)%(H+150)+H+150)%(H+150)-75;ctx.beginPath();ctx.arc((i*173)%W,y,26,0,7);ctx.arc((i*173)%W+30,y+6,20,0,7);ctx.fill()}
+  ctx.translate(0,-S.cam);
+  for(const p of S.ps){ctx.globalAlpha=p.broke?.4:1;ctx.fillStyle=p.t==='b'?'#a66a2c':p.t==='m'?'#2fb3d8':K.plat;ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,14,7);ctx.fill();ctx.fillStyle=p.t==='b'?'#7a4a1a':p.t==='m'?'#1a7aa8':K.dark;ctx.fillRect(p.x+6,p.y+10,p.w-12,4);
+    if(p.t==='b'){ctx.strokeStyle='#4a2a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x+p.w/2,p.y);ctx.lineTo(p.x+p.w/2-6,p.y+14);ctx.stroke()}
+    if(p.spring){ctx.fillStyle='#ffc23d';ctx.fillRect(p.x+p.w/2-10,p.y-10,20,10);ctx.strokeStyle='#888';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x+p.w/2-8,p.y);ctx.lineTo(p.x+p.w/2+8,p.y-4);ctx.lineTo(p.x+p.w/2-8,p.y-7);ctx.stroke()}
+    if(p.item==='balloon'){const bx=p.x+p.w/2,by=p.y-44+Math.sin(S.t*3)*4;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(bx,by+18);ctx.lineTo(bx,by+38);ctx.stroke();ctx.fillStyle='#ff3d7f';ctx.beginPath();ctx.ellipse(bx,by,15,18,0,0,7);ctx.fill()}}
+  ctx.globalAlpha=1;monkey(S.x,S.y);ctx.setTransform(V.k,0,0,V.k,0,0);
+  $('sc').textContent=height();$('bs').textContent=best}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state==='play')upd(dt);else S.t+=dt;draw();requestAnimationFrame(loop)}
+function start(){reset();tx=null;state='play';G.powers([{id:'balloon',ic:'🎈',n:['Globo','Balloon'],c:2,fn:()=>{if(state!=='play'||S.lift>0)return false;S.lift=2.5;G.flash(G.t('¡Arriba!','Up we go!'))}}])}
+function over(){state='over';const h=height(),rec=h>best;if(rec){best=h;G.save('saltos-best',best)}G.report('saltos',{s:h});G.beep(200,.4,'sawtooth',.05);
+  G.show(ov,{title:G.t('¡Se cayó el mono!','The monkey fell!'),num:h+' m',line:G.recLine(rec,best,' m')},start)}
+G.show(ov,{title:G.t('Mono saltarín','Jumping monkey'),text:G.t('El mono salta solo de rama en rama. Muévelo a los lados con el dedo, el mouse o las flechas, y sube lo más alto que puedas. Las ramas azules se mueven y las cafés se rompen. Los resortes te lanzan alto y los globos te elevan; el botón 🎈 te rescata si te estás cayendo.','The monkey bounces from branch to branch by itself. Move it sideways with your finger, mouse or arrows, and climb as high as you can. Blue branches move and brown ones break. Springs launch you high and balloons lift you up; the 🎈 button rescues you if you’re falling.'),btn:G.t('¡Saltar!','Jump!')},start);
+const px=e=>{const r=st.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*V.W};
+st.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)px(e)});st.addEventListener('pointerdown',px);
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key)){keys.l=1;tx=null}if(['ArrowRight','d','D'].includes(e.key)){keys.r=1;tx=null}});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.l=0;if(['ArrowRight','d','D'].includes(e.key))keys.r=0});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

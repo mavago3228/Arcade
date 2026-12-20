@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arepería</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;grid-template-rows:auto 1fr auto;gap:10px;padding:12px;background:var(--bg2,#ffe3a8);color:#3a2414;overflow:auto}
+.top{display:flex;gap:12px;align-items:center;background:var(--wall,#e8423a);border-radius:18px;padding:10px 14px;color:#fff}
+.face{font-size:44px;line-height:1}
+.ord{flex:1;min-width:0}
+.ord b{display:block;font-size:15px;opacity:.9}
+.ord .it{font-size:34px;letter-spacing:4px;line-height:1.2}
+.pat{height:10px;border-radius:5px;background:#0003;overflow:hidden;margin-top:4px}.pat i{display:block;height:100%;background:#fff}
+.mid{display:grid;place-items:center}
+.arepa{position:relative;width:min(240px,46vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe9b0,#e8b860 60%,#c98a3e);box-shadow:0 10px 0 var(--counter,#a66a2c);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px;padding:24px;font-size:clamp(26px,6vw,40px)}
+.arepa span{animation:drop .2s}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+.ing{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ing button,.act button{min-height:56px;border:0;border-radius:14px;background:var(--btn,#fff);color:inherit;font-weight:800;font-size:16px;box-shadow:0 4px 0 #0002;display:flex;align-items:center;justify-content:center;gap:6px}
+.ing button span{font-size:26px}
+.act{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px}
+.act .ok{background:#3fbf6a;color:#fff}.act .no{background:#e8423a;color:#fff}
+:root .dark-ui .stage{color:#fff}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big"><span id="stars" style="color:var(--gold)">★★★</span><small><span id="tm">90</span> s</small></div></div>
+<div class="stage" id="st">
+  <div class="top"><div class="face" id="face">🙂</div><div class="ord"><b data-t="Pedido:|Order:">Pedido:</b><div class="it" id="ord"></div><div class="pat"><i id="pat"></i></div></div></div>
+  <div class="mid"><div class="arepa" id="arepa"></div></div>
+  <div><div class="ing" id="ing"></div><div class="act"><button class="no" id="bClr"></button><button class="ok" id="bGive"></button></div></div>
+  <div class="ov" id="ov"></div>
+</div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('areperia');
+G.prog=()=>S.served;
+const R=document.documentElement.style;R.setProperty('--bg2',K.bg);R.setProperty('--wall',K.wall);R.setProperty('--counter',K.counter);R.setProperty('--btn',K.btn);
+if(K.btn==='#3a3a5a')document.getElementById('st').style.color='#fff';
+const ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const ING=[['🧀','Queso','Cheese'],['🥚','Huevo','Egg'],['🥩','Carne','Beef'],['🍗','Pollo','Chicken'],['🥑','Aguacate','Avocado'],['🍅','Tomate','Tomato']];
+const FACES=['🙂','😀','🤠','🧑','👩','👴','👧','🧔'];
+let S,run=false,iv,best=G.best('areperia-best');
+$('ing').innerHTML=ING.map((g,i)=>`<button data-i="${i}"><span>${g[0]}</span>${G.t(g[1],g[2])}</button>`).join('');
+$('bClr').textContent=G.t('🗑 Botar','🗑 Toss');$('bGive').textContent=G.t('✓ Entregar','✓ Serve');
+function newOrder(){const n=Math.min(5,2+Math.floor(S.served/3)),ids=[0,1,2,3,4,5].sort(()=>Math.random()-.5).slice(0,n).sort();S.ord=ids;S.cur=[];S.pmax=Math.max(5,10-S.served*.18);S.pat=S.pmax;$('face').textContent=FACES[Math.floor(Math.random()*FACES.length)];render()}
+function render(){$('ord').textContent=S.ord.map(i=>ING[i][0]).join('');$('arepa').innerHTML=S.cur.map(i=>`<span>${ING[i][0]}</span>`).join('');hud()}
+function hud(){$('sc').textContent=S.score;$('bs').textContent=best;$('tm').textContent=Math.ceil(S.left);$('stars').textContent='★'.repeat(Math.max(0,S.stars))+'☆'.repeat(Math.max(0,3-S.stars));if(S.ord)$('pat').style.width=Math.max(0,S.pat/S.pmax*100)+'%'}
+function add(i){if(!run||S.cur.includes(i))return;S.cur.push(i);G.beep(500+i*60,.05,'triangle',.05);render()}
+function give(helper){if(!run)return false;const ok=helper||[...S.cur].sort().join()===S.ord.join();
+  if(ok){const pts=10*S.ord.length+Math.floor(S.pat)*2;S.score+=pts;S.served++;S.streak++;G.beep(880,.1);G.beep(1175,.15);G.flash('+'+pts);
+    if(S.streak%5===0&&S.stars<3){S.stars++;G.flash(G.t('¡5 clientes felices! Recuperas una estrella','5 happy customers! You get a star back'))}newOrder()}
+  else{S.score=Math.max(0,S.score-5);S.streak=0;S.cur=[];G.beep(150,.25,'square',.05);$('face').textContent='😕';render()}}
+function tick(dt){S.left-=dt;S.pat-=dt;if(S.pat<=0){S.stars--;S.streak=0;G.beep(130,.3,'sawtooth',.05);G.flash(G.t('¡El cliente se fue!','The customer left!'));if(S.stars<=0)return end();newOrder()}if(S.left<=0){S.left=0;return end()}hud()}
+function start(){S={score:0,left:90,stars:3,served:0,streak:0};run=true;newOrder();let prev=Date.now();clearInterval(iv);iv=setInterval(()=>{const n=Date.now();tick((n-prev)/1000);prev=n},100);
+  G.powers([{id:'help',ic:'🧑‍🍳',n:['Ayudante','Helper'],c:2,fn:()=>{if(!run)return false;give(true)}},{id:'time',ic:'⏱',n:['+15 segundos','+15 seconds'],c:1,fn:()=>{if(!run)return false;S.left+=15;hud()}}])}
+function end(){run=false;clearInterval(iv);const rec=S.score>best;if(rec){best=S.score;G.save('areperia-best',best)}G.report('areperia',{s:S.score,m:S.served});hud();
+  G.show(ov,{title:G.t('¡Cerramos la arepería!','Shop’s closed!'),num:S.score,line:G.recLine(rec,best),text:G.t(`Atendiste ${S.served} clientes.`,`You served ${S.served} customers.`)},start)}
+$('ing').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(+b.dataset.i)});
+$('bGive').onclick=()=>give();$('bClr').onclick=()=>{if(run){S.cur=[];render()}};
+addEventListener('keydown',e=>{const i='123456'.indexOf(e.key);if(i>=0)add(i);if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();give()}if(e.key==='Backspace'&&run){S.cur=[];render()}});
+S={score:0,left:90,stars:3,served:0,streak:0,ord:[],cur:[],pat:1,pmax:1};render();
+G.show(ov,{title:G.t('Arepería','Arepa shop'),text:G.t('Prepara las arepas que piden los clientes: toca los ingredientes del pedido (en cualquier orden) y luego Entregar. Si un cliente se cansa de esperar, pierdes una estrella; cada 5 clientes felices recuperas una. Tienes 90 segundos. Teclas: 1 a 6, Enter para entregar. Poderes: 🧑‍🍳 un ayudante hace el pedido y ⏱ más tiempo.','Make the arepas the customers order: tap the ingredients in the order (any sequence), then Serve. If a customer gets tired of waiting you lose a star; every 5 happy customers earns one back. You have 90 seconds. Keys: 1 to 6, Enter to serve. Powers: 🧑‍🍳 a helper makes the order and ⏱ more time.'),btn:G.t('¡Abrir!','Open!')},start);
+}
+</script>
+</body></html>
