@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laberinto</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;place-items:center;background:#08241b}
+canvas{width:auto;height:auto}
+.pad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center;padding:0 0 12px}
+.pad button{height:52px;border:0;border-radius:14px;background:var(--panel);font-size:22px;font-weight:800}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .rr{grid-column:3;grid-row:2}
+@media (hover:hover) and (pointer:fine){.pad{display:none}}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span> <span data-t="laberintos|mazes">laberintos</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big"><span id="tm">60</span> s<small data-t="Lleva la luciérnaga a la flor|Guide the firefly to the flower">Lleva la luciérnaga a la flor</small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<div class="pad"><button class="u" data-d="0,-1" data-ta="Arriba|Up">↑</button><button class="l" data-d="-1,0" data-ta="Izquierda|Left">←</button><button class="d" data-d="0,1" data-ta="Abajo|Down">↓</button><button class="rr" data-d="1,0" data-ta="Derecha|Right">→</button></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="packs/laberinto.js"></script><script src="base.js"></script>
+<script>
+{
+const K=G.skin('laberinto');
+G.prog=()=>score;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+let path=null,px=600,N,walls,pos,score=0,left=60,run=false,iv,best=G.best('laberinto-best'),trail=[];
+function rs(){const r=st.getBoundingClientRect(),s=Math.max(100,Math.min(r.width,r.height)-16),d=Math.min(devicePixelRatio||1,2);cv.style.width=s+'px';cv.style.height=s+'px';cv.width=s*d;cv.height=s*d;px=cv.width;draw()}
+// walls[i] = [arriba, derecha, abajo, izquierda]
+function gen(){N=Math.min(19,6+score*2);walls=Array.from({length:N*N},()=>[1,1,1,1]);const seen=new Set([0]),stack=[0];
+  while(stack.length){const i=stack[stack.length-1],x=i%N,y=Math.floor(i/N),opts=[];
+    if(y>0&&!seen.has(i-N))opts.push([i-N,0,2]);if(x<N-1&&!seen.has(i+1))opts.push([i+1,1,3]);if(y<N-1&&!seen.has(i+N))opts.push([i+N,2,0]);if(x>0&&!seen.has(i-1))opts.push([i-1,3,1]);
+    if(!opts.length){stack.pop();continue}const[j,a,b]=opts[Math.floor(Math.random()*opts.length)];walls[i][a]=0;walls[j][b]=0;seen.add(j);stack.push(j)}
+  pos=0;trail=[0];path=null;draw()}
+function move(dx,dy){if(!run)return;const w=walls[pos],k=dy<0?0:dx>0?1:dy>0?2:3;if(w[k])return;pos+=dx+dy*N;trail.push(pos);G.beep(500,.02,'triangle',.04);
+  if(pos===N*N-1){score++;left+=3;G.beep(880,.15);hud();gen()}draw()}
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).laberinto||0}catch(e){}
+const IMG={ok:false};{const L=['floor'+SKI+'.jpg','me'+SKI+'.png','goal'+SKI+'.png'];let n=0;for(const f of L){const i=new Image();i.onload=()=>{if(++n===L.length){IMG.ok=true;if(walls)draw()}};i.src='img/laberinto/'+f;IMG[f.replace(/\d*\.\w+$/,'')]=i}}
+function drawR(){const c=px/N;ctx.setTransform(1,0,0,1,0,0);const pat=ctx.createPattern(IMG.floor,'repeat');const sc=px/1024;pat.setTransform&&pat.setTransform(new DOMMatrix().scale(Math.max(.5,sc)));ctx.fillStyle=pat;ctx.fillRect(0,0,px,px);
+  ctx.fillStyle=K.trail;for(const t of new Set(trail)){ctx.beginPath();ctx.arc((t%N+.5)*c,(Math.floor(t/N)+.5)*c,c*.32,0,7);ctx.fill()}
+  const lw=Math.max(3,c*.2),seg=()=>{ctx.beginPath();walls.forEach((w,i)=>{const x=(i%N)*c,y=Math.floor(i/N)*c;if(w[0]){ctx.moveTo(x,y);ctx.lineTo(x+c,y)}if(w[1]){ctx.moveTo(x+c,y);ctx.lineTo(x+c,y+c)}if(w[2]){ctx.moveTo(x,y+c);ctx.lineTo(x+c,y+c)}if(w[3]){ctx.moveTo(x,y);ctx.lineTo(x,y+c)}})};
+  ctx.lineCap='round';ctx.lineJoin='round';seg();
+  ctx.save();ctx.translate(lw*.25,lw*.45);ctx.strokeStyle='#0006';ctx.lineWidth=lw;ctx.stroke();ctx.restore();
+  if(SKI===2||SKI===4){ctx.shadowColor=K.wall;ctx.shadowBlur=c*.4}
+  ctx.strokeStyle=G.mix(K.wall,'#000000',.35);ctx.lineWidth=lw;ctx.stroke();ctx.shadowBlur=0;
+  ctx.save();ctx.translate(-lw*.12,-lw*.18);ctx.strokeStyle=K.wall;ctx.lineWidth=lw*.7;ctx.stroke();ctx.strokeStyle=G.mix(K.wall,'#ffffff',.55);ctx.lineWidth=lw*.22;ctx.translate(-lw*.08,-lw*.1);ctx.stroke();ctx.restore();
+  const fx=(N-.5)*c,fy=(N-.5)*c;ctx.drawImage(IMG.goal,fx-c*.55,fy-c*.55,c*1.1,c*1.1);
+  if(path){ctx.fillStyle=K.me;ctx.shadowColor=K.me;ctx.shadowBlur=8;for(const p of path){ctx.beginPath();ctx.arc((p%N+.5)*c,(Math.floor(p/N)+.5)*c,Math.max(2,c*.1),0,7);ctx.fill()}ctx.shadowBlur=0}
+  const x=(pos%N+.5)*c,y=(Math.floor(pos/N)+.5)*c;ctx.drawImage(IMG.me,x-c*.6,y-c*.6,c*1.2,c*1.2)}
+function draw(){if(!walls)return;if(IMG.ok)return drawR();const c=px/N;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=K.bg;ctx.fillRect(0,0,px,px);
+  ctx.fillStyle=K.trail;for(const t of new Set(trail))ctx.fillRect((t%N)*c,Math.floor(t/N)*c,c,c);
+  ctx.strokeStyle=K.wall;ctx.lineWidth=Math.max(2,c*.12);ctx.lineCap='round';ctx.beginPath();
+  walls.forEach((w,i)=>{const x=(i%N)*c,y=Math.floor(i/N)*c;if(w[0]){ctx.moveTo(x,y);ctx.lineTo(x+c,y)}if(w[1]){ctx.moveTo(x+c,y);ctx.lineTo(x+c,y+c)}if(w[2]){ctx.moveTo(x,y+c);ctx.lineTo(x+c,y+c)}if(w[3]){ctx.moveTo(x,y);ctx.lineTo(x,y+c)}});ctx.stroke();
+  const fx=(N-.5)*c,fy=(N-.5)*c;ctx.fillStyle=K.goal;for(let a=0;a<5;a++){ctx.beginPath();ctx.arc(fx+Math.cos(a*1.26)*c*.2,fy+Math.sin(a*1.26)*c*.2,c*.15,0,7);ctx.fill()}ctx.fillStyle='#ffc23d';ctx.beginPath();ctx.arc(fx,fy,c*.12,0,7);ctx.fill();
+  if(path){ctx.fillStyle=K.me;for(const p of path){ctx.beginPath();ctx.arc((p%N+.5)*c,(Math.floor(p/N)+.5)*c,Math.max(2,c*.12),0,7);ctx.fill()}}
+  const x=(pos%N+.5)*c,y=(Math.floor(pos/N)+.5)*c;ctx.fillStyle=K.glow;ctx.beginPath();ctx.arc(x,y,c*.45,0,7);ctx.fill();ctx.fillStyle=K.me;ctx.beginPath();ctx.arc(x,y,c*.22,0,7);ctx.fill()}
+function hud(){$('sc').textContent=score;$('bs').textContent=best;$('tm').textContent=Math.ceil(left)}
+function bfs(){const prev=new Map([[pos,-1]]),q=[pos],D=[-N,1,N,-1];while(q.length){const i=q.shift();if(i===N*N-1)break;for(let k=0;k<4;k++){if(walls[i][k])continue;const j=i+D[k];if(!prev.has(j)){prev.set(j,i);q.push(j)}}}const p=[];let i=N*N-1;while(i!==-1&&i!==undefined){p.push(i);i=prev.get(i)}return p}
+function start(){G.powers([{id:'comp',ic:'🧭',n:['Brújula','Compass'],c:2,fn:()=>{if(!run)return false;path=bfs();draw();setTimeout(()=>{path=null;draw()},2500)}},{id:'time',ic:'⏱',n:['+10 segundos','+10 seconds'],c:1,fn:()=>{if(!run)return false;left+=10;hud();G.flash(G.t('¡+10 segundos!','+10 seconds!'))}}]);
+  score=0;left=60;run=true;gen();hud();let prev=Date.now();clearInterval(iv);iv=setInterval(()=>{const n=Date.now();left-=(n-prev)/1000;prev=n;if(left<=0){left=0;end()}hud()},100)}
+function end(){run=false;clearInterval(iv);const rec=score>best;if(rec){best=score;G.save('laberinto-best',best)}G.report('laberinto',{s:score});hud();G.beep(330,.3,'triangle');
+  G.show(ov,{title:G.t('¡Tiempo!','Time’s up!'),num:score,line:G.recLine(rec,best),text:G.t('laberintos resueltos','mazes solved')},start)}
+const M={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+addEventListener('keydown',e=>{if(M[e.key]){e.preventDefault();move(...M[e.key])}});
+document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();move(...b.dataset.d.split(',').map(Number))}));
+let sx=0,sy=0,dn=false;st.addEventListener('pointerdown',e=>{dn=true;sx=e.clientX;sy=e.clientY});addEventListener('pointerup',()=>dn=false);
+st.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-sx,dy=e.clientY-sy,th=Math.max(14,cv.clientWidth/N*.8);if(Math.max(Math.abs(dx),Math.abs(dy))>th){Math.abs(dx)>Math.abs(dy)?move(Math.sign(dx),0):move(0,Math.sign(dy));sx=e.clientX;sy=e.clientY}});
+const ro=new ResizeObserver(rs);ro.observe(st);gen();rs();hud();
+G.show(ov,{title:G.t('Laberinto','Maze'),text:G.t('Lleva la luciérnaga hasta la flor rosada con las flechas, deslizando el dedo o con los botones. Tienes 60 segundos y cada laberinto resuelto te da 3 segundos más. Cada uno es más grande que el anterior. La 🧭 brújula te muestra el camino por un momento.','Guide the firefly to the pink flower with the arrows, by swiping or with the buttons. You have 60 seconds and each maze solved adds 3 more. Each one is bigger than the last. The 🧭 compass shows you the way for a moment.'),btn:G.t('¡Jugar!','Play!')},start);
+}
+</script>
+</body></html>

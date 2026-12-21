@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frutas en fila</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;place-items:center;background:var(--bg2,#0b2e22);padding:10px}
+.bd{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:4px;width:min(100%,calc(100vh - 210px),540px);aspect-ratio:1;touch-action:none}
+.c{border:0;border-radius:10px;background:var(--cell,#1d6a4f);font-size:clamp(20px,5.6vw,40px);padding:0;line-height:1;display:grid;place-items:center;transition:transform .12s}
+.c.sel{outline:3px solid var(--gold);outline-offset:-3px;transform:scale(1.08)}
+.c.pop{animation:pp .25s}.c.gone{transform:scale(0);opacity:0;transition:transform .16s,opacity .16s}
+.bd.bomb .c{cursor:crosshair}
+@keyframes pp{from{transform:scale(.3) translateY(-20px);opacity:0}}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big"><span id="mv">30</span><small data-t="movimientos|moves left">movimientos</small></div></div>
+<div class="stage"><div class="bd" id="bd"></div><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('fila');
+G.prog=()=>score;
+const R=document.documentElement.style;R.setProperty('--bg2',K.bg);R.setProperty('--cell',K.cell);
+const N=8,T=6,bd=document.getElementById('bd'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+let b,score,moves,busy=false,sel=-1,bomb=false,run=false,best=G.best('fila-best');
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).fila||0}catch(e){}
+const FIMG={'🥭':'memoria/mango','🍍':'memoria/pina','🍉':'memoria/sandia','🍓':'memoria/fresa','🥥':'memoria/coco','🍋':'fila/limon'};
+{const st=document.createElement('style');st.textContent=`.stage{background:${K.bg||'#0b2e22'} url(img/fila/bg${SKI}.jpg) center/cover no-repeat!important}
+.bd{padding:10px;border-radius:18px;background:url(img/2048/board.png) center/100% 100%,${G.mix(K.cell,'#000000',.35)};box-shadow:0 16px 30px #0009,0 6px 0 #0005;box-sizing:border-box}
+.c{background:url(img/2048/tile.png) center/100% 100%,var(--cell)!important;box-shadow:0 4px 8px #0004;overflow:hidden;min-height:0}
+.c img{width:104%;height:104%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 2px #0005)}
+.c:not(:empty){text-shadow:0 2px 3px #0005}
+.c.sel{outline:none!important;box-shadow:0 0 0 3px var(--gold),0 0 16px var(--gold)!important}`;document.head.appendChild(st)}
+bd.innerHTML=Array.from({length:N*N},(_,i)=>`<button class="c" data-i="${i}"></button>`).join('');const cells=[...bd.children];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=()=>Math.floor(Math.random()*T);
+function matches(){const m=new Set();for(let r=0;r<N;r++)for(let c=0;c<N-2;c++){const i=r*N+c,v=b[i];if(v>=0&&v===b[i+1]&&v===b[i+2]){let k=c;while(k<N&&b[r*N+k]===v){m.add(r*N+k);k++}}}
+  for(let c=0;c<N;c++)for(let r=0;r<N-2;r++){const i=r*N+c,v=b[i];if(v>=0&&v===b[i+N]&&v===b[i+2*N]){let k=r;while(k<N&&b[k*N+c]===v){m.add(k*N+c);k++}}}return m}
+function fill(){b=Array(N*N);for(let i=0;i<N*N;i++){do b[i]=rnd();while((i%N>=2&&b[i]===b[i-1]&&b[i]===b[i-2])||(i>=2*N&&b[i]===b[i-N]&&b[i]===b[i-2*N]))}if(!hasMove())fill()}
+function hasMove(){for(let i=0;i<N*N;i++)for(const j of[i+1,i+N]){if(j>=N*N||(j===i+1&&i%N===N-1))continue;[b[i],b[j]]=[b[j],b[i]];const ok=matches().size>0;[b[i],b[j]]=[b[j],b[i]];if(ok)return true}return false}
+function render(fresh=new Set()){cells.forEach((c,i)=>{{const v=b[i]>=0?String(b[i]):'';if(c.dataset.v!==v){c.dataset.v=v;c.innerHTML=v===''?'':(SKI===0&&FIMG[K.sym[b[i]]]?`<img src="img/${FIMG[K.sym[b[i]]]}.png" alt="${K.sym[b[i]]}">`:K.sym[b[i]])}}c.className='c'+(i===sel?' sel':'')+(fresh.has(i)?' pop':'')});$('sc').textContent=score;$('bs').textContent=best;$('mv').textContent=moves}
+async function resolve(){let combo=1,m;while((m=matches()).size){m.forEach(i=>cells[i].classList.add('gone'));G.beep(500+combo*120,.08,'triangle',.06);await sleep(180);score+=m.size*10*combo;m.forEach(i=>b[i]=-1);if(combo>1)G.flash(G.t('¡Combo ×','Combo ×')+combo);await drop();combo++}
+  if(!hasMove()){G.flash(G.t('Sin jugadas: mezclando','No moves: shuffling'));await sleep(400);fill();render(new Set(cells.keys()))}}
+async function drop(){const fresh=new Set();for(let c=0;c<N;c++){let w=N-1;for(let r=N-1;r>=0;r--){const v=b[r*N+c];if(v>=0){b[w*N+c]=v;if(w!==r)fresh.add(w*N+c);w--}}for(let r=w;r>=0;r--){b[r*N+c]=rnd();fresh.add(r*N+c)}}render(fresh);await sleep(260)}
+async function trySwap(i,j){if(busy||!run)return;busy=true;sel=-1;[b[i],b[j]]=[b[j],b[i]];render();await sleep(140);
+  if(matches().size){moves--;G.beep(660,.05);await resolve();render()}else{[b[i],b[j]]=[b[j],b[i]];G.beep(200,.08,'square',.04);render()}
+  busy=false;if(moves<=0)end()}
+async function boom(i){bomb=false;bd.classList.remove('bomb');busy=true;const r0=Math.floor(i/N),c0=i%N;for(let r=r0-1;r<=r0+1;r++)for(let c=c0-1;c<=c0+1;c++)if(r>=0&&c>=0&&r<N&&c<N){cells[r*N+c].classList.add('gone');b[r*N+c]=-1}
+  score+=90;G.beep(120,.3,'sawtooth',.06);await sleep(200);await drop();await resolve();render();busy=false}
+const adj=(i,j)=>(Math.abs(i-j)===1&&Math.floor(i/N)===Math.floor(j/N))||Math.abs(i-j)===N;
+let ds=null;
+bd.addEventListener('pointerdown',e=>{const c=e.target.closest('.c');if(!c||busy||!run)return;const i=+c.dataset.i;
+  if(bomb){boom(i);return}ds={i,x:e.clientX,y:e.clientY}});
+addEventListener('pointerup',e=>{if(!ds)return;const{i,x,y}=ds;ds=null;const dx=e.clientX-x,dy=e.clientY-y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>18){const j=Math.abs(dx)>Math.abs(dy)?(dx>0&&i%N<N-1?i+1:dx<0&&i%N>0?i-1:-1):(dy>0&&i<N*N-N?i+N:dy<0&&i>=N?i-N:-1);if(j>=0)trySwap(i,j);return}
+  if(sel>=0&&adj(sel,i)){trySwap(sel,i);return}sel=sel===i?-1:i;render()});
+function start(){score=0;moves=30;sel=-1;bomb=false;busy=false;run=true;fill();render(new Set(cells.keys()));
+  G.powers([{id:'bomb',ic:'💣',n:['Bomba','Bomb'],c:1,fn:()=>{if(!run||busy||bomb)return false;bomb=true;bd.classList.add('bomb');G.flash(G.t('Toca una casilla para explotar','Tap a square to blast it'))}},{id:'mix',ic:'🔀',n:['Mezclar','Shuffle'],c:1,fn:()=>{if(!run||busy)return false;fill();render(new Set(cells.keys()))}},{id:'more',ic:'➕',n:['+5 movimientos','+5 moves'],c:1,fn:()=>{if(!run)return false;moves+=5;render()}}])}
+function end(){run=false;const rec=score>best;if(rec){best=score;G.save('fila-best',best)}G.report('fila',{s:score});render();
+  setTimeout(()=>G.show(ov,{title:G.t('¡Sin movimientos!','Out of moves!'),num:score,line:G.recLine(rec,best)},start),400)}
+score=0;moves=30;fill();render();
+G.show(ov,{title:G.t('Frutas en fila','Fruit match'),text:G.t('Intercambia dos frutas vecinas (deslizando o tocando una y luego la otra) para formar filas o columnas de 3 o más iguales. Las que caen pueden formar combos. Tienes 30 movimientos. Poderes: 💣 explota un cuadro de 3×3, 🔀 mezcla el tablero y ➕ da 5 movimientos más.','Swap two neighboring fruits (swipe, or tap one then the other) to line up 3 or more of the same in a row or column. Falling fruit can set off combos. You have 30 moves. Powers: 💣 blasts a 3×3 square, 🔀 shuffles the board and ➕ gives 5 more moves.'),btn:G.t('¡Jugar!','Play!')},start);
+}
+</script>
+</body></html>

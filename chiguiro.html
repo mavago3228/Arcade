@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrera del chigüiro</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span> m<small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span> m</small></div><div class="r"><small data-t="Toca o espacio para saltar|Tap or space to jump">Toca o espacio para saltar</small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="packs/chiguiro.js"></script><script src="base.js"></script>
+<script>
+{
+const K=G.skin('chiguiro');
+G.prog=()=>Math.floor(S.dist);
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const H=500,GY=410,V=G.fit(st,cv,H);
+let S,state='menu',last=0,best=G.best('chiguiro-best');
+function reset(){S={items:[],itT:5,star:0,wing:0,y:GY,vy:0,jumps:0,dist:0,obs:[],next:500,t:0,sp:330}}
+reset();
+function jump(){if(state!=='play')return;if(S.jumps<(S.wing>0?3:2)){S.vy=S.jumps?-640:-760;S.jumps++;G.beep(S.jumps>1?700:500,.08,'triangle')}}
+function upd(dt){const W=V.W;S.t+=dt;S.sp=Math.min(760,330+S.dist*.06);S.dist+=S.sp*dt*.1;
+  S.vy+=2200*dt;S.y+=S.vy*dt;if(S.y>=GY){S.y=GY;S.vy=0;S.jumps=0}
+  S.next-=S.sp*dt;if(S.next<=0){const r=Math.random(),k=r<.45?'rock':r<.75?'log':'bird';S.obs.push({k,x:W+40,y:k==='bird'?GY-70-Math.random()*40:GY,w:k==='log'?70:k==='rock'?40:40,h:k==='log'?34:k==='rock'?40:26});S.next=260+Math.random()*320+S.sp*.3}
+  for(const o of S.obs){o.x-=S.sp*dt*(o.k==='bird'?1.2:1)}S.obs=S.obs.filter(o=>o.x>-100&&!o.smash);
+  if(S.star>0)S.star-=dt;if(S.wing>0)S.wing-=dt;
+  if((S.itT-=dt)<=0){S.items.push({k:Math.random()<.55?'star':'wing',x:W+40,y:GY-90-Math.random()*90});S.itT=8+Math.random()*7}
+  for(const it of S.items){it.x-=S.sp*dt;if(!it.got&&Math.abs(it.x-125)<42&&Math.abs(it.y-(S.y-26))<48){it.got=1;G.beep(1046,.15,'triangle');if(it.k==='star'){S.star=6;G.flash(G.t('¡Estrella! Eres invencible','Star! You’re invincible'))}else{S.wing=10;G.flash(G.t('¡Alas! Puedes saltar 3 veces','Wings! You can jump 3 times'))}}}S.items=S.items.filter(it=>!it.got&&it.x>-50);
+  const px=120,pw=56,ph=38;for(const o of S.obs){const top=o.k==='bird'?o.y-o.h/2:o.y-o.h;if(px+pw/2-8>o.x-o.w/2&&px-pw/2+8<o.x+o.w/2&&S.y-6>top&&S.y-ph<top+o.h-4){if(S.star>0){if(!o.smash){o.smash=1;G.beep(200,.1,'square',.05)}continue}return over()}}}
+function cap(x,y){ctx.save();ctx.translate(x,y);const run=state==='play'&&S.y>=GY?Math.sin(S.t*22):0;
+  ctx.fillStyle=K.dark;for(const lx of[-16,14]){ctx.fillRect(lx+run*4,-10,8,12);ctx.fillRect(lx-run*4+4,-10,8,12)}
+  ctx.fillStyle=K.body;ctx.beginPath();ctx.ellipse(0,-24,32,20,0,0,7);ctx.fill();ctx.beginPath();ctx.roundRect(14,-46,26,28,10);ctx.fill();
+  ctx.fillStyle=K.ear;ctx.beginPath();ctx.arc(18,-46,5,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(30,-38,3,0,7);ctx.fill();ctx.fillStyle='#5a3a20';ctx.beginPath();ctx.ellipse(38,-28,4,3,0,0,7);ctx.fill();
+  if(K.acc==='glasses')G.acc(ctx,'glasses',29,-38,9);else if(K.acc==='scarf')G.acc(ctx,'scarf',20,-20,14);else if(K.acc==='bow')G.acc(ctx,'bow',19,-47,8);else G.acc(ctx,K.acc,27,-45,K.acc==='hat'?15:12);ctx.restore()}
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).chiguiro||0}catch(e){}
+const TH=[0,0,1,2,3,0][SKI]||0,BODY=K.body.slice(1),DARK=K.dark.slice(1);
+const IMG={ok:false};{const L=[['sky','sky'+TH+'.jpg'],['hills','hills'+TH+'.png'],['trees','trees'+TH+'.png'],['ground','ground'+TH+'.png'],['cap','cap_'+(['a8703f','8a5a3a','d8a050'].includes(BODY)?BODY:'a8703f')+'.png'],['leg','leg_'+(['7a4a2a','5a3a20','a8703f'].includes(DARK)?DARK:'7a4a2a')+'.png'],['rock','rock.png'],['log','log.png'],['bird0','bird0.png'],['bird1','bird1.png'],['star','star.png'],['wing','wingitem.png']];let n=0;for(const [k,f] of L){const i=new Image();i.onload=()=>{if(++n===L.length)IMG.ok=true};i.src='img/chiguiro/'+f;IMG[k]=i}}
+function capR(x,y){ctx.save();ctx.translate(x,y);const run=state==='play'&&S.y>=GY?Math.sin(S.t*22):0,air=S.y<GY;
+  for(const [lx,ph] of [[-16,1],[14,-1]]){ctx.drawImage(IMG.leg,lx+run*4*ph-1,-11+(air?-3:0),10,14);ctx.drawImage(IMG.leg,lx-run*4*ph+4,-11+(air?-3:0),10,14)}
+  ctx.drawImage(IMG.cap,-38,-68+(state==='play'&&!air?Math.abs(run)*-1.5:0),90,72);
+  if(K.acc==='glasses')G.acc(ctx,'glasses',29,-38,9);else if(K.acc==='scarf')G.acc(ctx,'scarf',20,-20,14);else if(K.acc==='bow')G.acc(ctx,'bow',19,-47,8);else if(K.acc)G.acc(ctx,K.acc,27,-45,K.acc==='hat'?15:12);ctx.restore()}
+function tile(im,off,y,w,h,W){let x=-(off%w);for(;x<W;x+=w)ctx.drawImage(im,x,y,w,h)}
+function drawR(){const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);
+  ctx.drawImage(IMG.sky,0,0,Math.max(W,1000),H);
+  tile(IMG.hills,S.dist*1.5,0,1000,H,W);tile(IMG.trees,S.dist*4,0,1000,H,W);tile(IMG.ground,S.dist*10,GY,400,H-GY,W);
+  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(122,GY+2,Math.max(14,30-(GY-S.y)*.1),6,0,0,7);ctx.fill();
+  for(const o of S.obs){if(o.k==='rock')ctx.drawImage(IMG.rock,o.x-24,o.y-46,48,48);else if(o.k==='log')ctx.drawImage(IMG.log,o.x-40,o.y-38,80,40);else ctx.drawImage(Math.sin(S.t*14)>0?IMG.bird0:IMG.bird1,o.x-32,o.y-26,64,48)}
+  for(const it of S.items){const b=Math.sin(S.t*6)*5;ctx.drawImage(it.k==='star'?IMG.star:IMG.wing,it.x-30,it.y+b-30,60,60)}
+  if(S.star>0){const sg=ctx.createRadialGradient(125,S.y-26,10,125,S.y-26,56);sg.addColorStop(0,`hsla(${(S.t*400)%360},90%,70%,.0)`);sg.addColorStop(1,`hsla(${(S.t*400)%360},90%,60%,.55)`);ctx.fillStyle=sg;ctx.beginPath();ctx.arc(125,S.y-26,56,0,7);ctx.fill()}
+  if(S.wing>0){ctx.save();ctx.translate(108,S.y-48);ctx.rotate(-.5+Math.sin(S.t*20)*.3);ctx.drawImage(IMG.wing,-22,-22,44,44);ctx.restore()}
+  capR(120,S.y);
+  $('sc').textContent=Math.floor(S.dist);$('bs').textContent=best}
+function draw(){if(IMG.ok&&S)return drawR();const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,K.sky[0]);g.addColorStop(1,K.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=K.sun;ctx.beginPath();ctx.arc(W*.75,120,50,0,7);ctx.fill();
+  const off=(S.dist*4)%400;ctx.fillStyle=K.hills;ctx.beginPath();ctx.moveTo(0,GY);for(let x=-off;x<W+400;x+=400){ctx.lineTo(x+100,GY-120);ctx.lineTo(x+200,GY-40);ctx.lineTo(x+300,GY-150);ctx.lineTo(x+400,GY)}ctx.lineTo(W,GY);ctx.fill();
+  ctx.fillStyle=K.ground;ctx.fillRect(0,GY,W,H-GY);ctx.fillStyle='#0000001c';const o2=(S.dist*10)%60;for(let x=-o2;x<W;x+=60)ctx.fillRect(x,GY+14,30,6);
+  for(const o of S.obs){ctx.save();ctx.translate(o.x,o.y);
+    if(o.k==='rock'){ctx.fillStyle='#8a8a8a';ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-14,-30);ctx.lineTo(4,-40);ctx.lineTo(20,-20);ctx.lineTo(20,0);ctx.fill()}
+    else if(o.k==='log'){ctx.fillStyle='#7a4a1a';ctx.beginPath();ctx.roundRect(-35,-34,70,34,10);ctx.fill();ctx.fillStyle='#c98a3e';ctx.beginPath();ctx.ellipse(30,-17,8,15,0,0,7);ctx.fill()}
+    else{const f=Math.sin(S.t*14)*8;ctx.fillStyle='#2f2f4a';ctx.beginPath();ctx.ellipse(0,0,18,9,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(4,-16-f);ctx.lineTo(10,0);ctx.fill();ctx.fillStyle='#ffc23d';ctx.beginPath();ctx.moveTo(-18,-2);ctx.lineTo(-28,1);ctx.lineTo(-18,4);ctx.fill()}
+    ctx.restore()}
+  for(const it of S.items){const b=Math.sin(S.t*6)*5;ctx.save();ctx.translate(it.x,it.y+b);ctx.fillStyle=it.k==='star'?'#ffd70055':'#ffffff55';ctx.beginPath();ctx.arc(0,0,26,0,7);ctx.fill();
+    if(it.k==='star'){ctx.fillStyle='#ffd700';ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?8:20,a=i*Math.PI/5-Math.PI/2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill()}else{ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-8,0,16,7,-.5,0,7);ctx.ellipse(8,0,16,7,.5,0,7);ctx.fill()}ctx.restore()}
+  if(S.star>0){ctx.fillStyle=`hsla(${(S.t*400)%360},90%,60%,.45)`;ctx.beginPath();ctx.arc(125,S.y-26,52,0,7);ctx.fill()}
+  if(S.wing>0){ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.ellipse(112,S.y-46,18,8,-.6+Math.sin(S.t*20)*.3,0,7);ctx.fill()}
+  cap(120,S.y);
+  $('sc').textContent=Math.floor(S.dist);$('bs').textContent=best}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state==='play'){S.t+=0;upd(dt)}else S.t+=dt;draw();requestAnimationFrame(loop)}
+function start(){reset();state='play'}
+function over(){state='over';const d=Math.floor(S.dist),rec=d>best;if(rec){best=d;G.save('chiguiro-best',best)}G.report('chiguiro',{s:d});G.beep(130,.35,'square',.05);
+  G.show(ov,{title:G.t('¡Tropezaste!','You tripped!'),num:d+' m',line:G.recLine(rec,best,' m')},start)}
+G.show(ov,{title:G.t('Carrera del chigüiro','Capybara run'),text:G.t('Toca la pantalla o pulsa espacio para saltar; tócala otra vez en el aire para un doble salto. Esquiva piedras, troncos y pájaros. La estrella te hace invencible y las alas te dejan saltar 3 veces.','Tap the screen or press space to jump; tap again mid-air for a double jump. Dodge rocks, logs and birds. The star makes you invincible and the wings let you jump 3 times.'),btn:G.t('¡Correr!','Run!')},start);
+st.addEventListener('pointerdown',e=>{if(e.target.closest('.ov'))return;e.preventDefault();jump()});
+addEventListener('keydown',e=>{if([' ','ArrowUp','w','W'].includes(e.key)){if(e.target.tagName==='BUTTON')return;e.preventDefault();jump()}});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carreras</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="base.css">
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big"><span style="color:var(--pink)" id="lv">♥♥♥</span><small><span id="kmh">0</span> km/h</small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="packs/carreras.js"></script><script src="base.js"></script>
+<script>
+{
+const K=G.skin('carreras');
+G.prog=()=>score();
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const H=680,V=G.fit(st,cv,H),L=4,PY=H-120,TCOL=['#2fb3d8','#3fbf6a','#8a6cff','#ff7a2e','#f4fbe9','#ffc23d'];
+let S,state='menu',last=0,best=G.best('carreras-best');
+const rw=()=>Math.min(V.W*.86,440),rx=()=>V.W/2-rw()/2,lx=i=>rx()+rw()/L*(i+.5);
+function reset(){S={lane:1,x:lx(1),sp:320,dist:0,coins:0,lives:3,inv:0,shield:0,turbo:0,objs:[],next:200,road:0,t:0}}
+reset();
+const score=()=>Math.floor(S.dist/10)+S.coins*10;
+function steer(d){if(state!=='play')return;S.lane=Math.max(0,Math.min(L-1,S.lane+d));G.beep(400,.03,'triangle',.03)}
+function spawn(){const r=Math.random(),free=[0,1,2,3].sort(()=>Math.random()-.5);const n=Math.random()<Math.min(.55,.15+S.dist/40000)?2:1;
+  for(let i=0;i<n;i++)S.objs.push({k:'car',lane:free[i],y:-80,c:TCOL[Math.floor(Math.random()*TCOL.length)],sp:.35+Math.random()*.3});
+  const fl=free[n];if(fl!=null){const q=Math.random();if(S.lives<3&&q<.1)S.objs.push({k:'heart',lane:fl,y:-60});else if(q<.17)S.objs.push({k:'shield',lane:fl,y:-60});else if(q<.7)for(let j=0;j<3;j++)S.objs.push({k:'coin',lane:fl,y:-60-j*50})}}
+function upd(dt){S.t+=dt;const boost=S.turbo>0?1.6:1;S.sp=Math.min(900,320+S.dist/60);const v=S.sp*boost;S.dist+=v*dt;S.road=(S.road+v*dt)%80;
+  S.x+=(lx(S.lane)-S.x)*Math.min(1,dt*14);if(S.inv>0)S.inv-=dt;if(S.shield>0)S.shield-=dt;if(S.turbo>0)S.turbo-=dt;
+  if((S.next-=v*dt)<=0){spawn();S.next=Math.max(170,330-S.dist/400)+Math.random()*140}
+  for(const o of S.objs){o.y+=v*dt*(o.k==='car'?o.sp:1);
+    if(o.got)continue;const ox=lx(o.lane);if(Math.abs(ox-S.x)<rw()/L*.62&&Math.abs(o.y-PY)<(o.k==='car'?70:40)){
+      if(o.k==='coin'){o.got=1;S.coins++;G.sfx('coin')}
+      else if(o.k==='heart'){o.got=1;S.lives=Math.min(3,S.lives+1);G.flash(G.t('¡Vida recuperada!','Life restored!'));G.beep(880,.15,'triangle')}
+      else if(o.k==='shield'){o.got=1;S.shield=7;G.flash(G.t('¡Escudo!','Shield!'));G.beep(880,.15,'triangle')}
+      else if(S.turbo>0||S.shield>0){o.got=1;o.fly=1;G.beep(220,.1,'square',.05)}
+      else if(S.inv<=0){o.got=1;o.fly=1;S.lives--;S.inv=1.6;G.sfx('hit');if(S.lives<=0)return over()}}}
+  S.objs=S.objs.filter(o=>o.y<H+100&&!(o.got&&o.k!=='car'))}
+function car(x,y,c,dark,me){ctx.save();ctx.translate(x,y);const w=Math.min(46,rw()/L*.62),h=w*1.8;
+  ctx.fillStyle='#0004';ctx.beginPath();ctx.roundRect(-w/2+4,-h/2+6,w,h,10);ctx.fill();
+  ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,10);ctx.fill();ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(-w*.38,me?-h*.28:-h*.05,w*.76,h*.3,6);ctx.fill();
+  ctx.fillStyle='#bfe8ff';ctx.beginPath();ctx.roundRect(-w*.32,me?-h*.24:h*.0,w*.64,h*.2,4);ctx.fill();
+  ctx.fillStyle='#111';for(const sx of[-1,1])for(const sy of[-1,1])ctx.fillRect(sx*w/2-(sx>0?2:4),sy*h*.3-6,6,12);
+  ctx.fillStyle=me?'#fff6b0':'#ff5a5a';ctx.fillRect(-w*.38,me?-h/2:h/2-4,8,4);ctx.fillRect(w*.38-8,me?-h/2:h/2-4,8,4);ctx.restore()}
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).carreras||0}catch(e){}
+const CT=[0,0,1,2,3,0][SKI]||0;
+const IMG={ok:false,t:{}};{const L=[['side','side'+CT+'.jpg'],['road','road'+CT+'.jpg'],['me','me_'+K.car.slice(1)+'.png'],['coin','coin.png'],['heart','heart.png'],['shield','shield.png']].concat(TCOL.map(c=>['t'+c,'t_'+c.slice(1)+'.png']));let n=0;for(const [k,f] of L){const i=new Image();i.onload=()=>{if(++n===L.length)IMG.ok=true};i.src='img/carreras/'+f;if(k[0]==='t'&&k[1]==='#')IMG.t[k.slice(1)]=i;else IMG[k]=i}}
+function carR(x,y,c,me){const w=Math.min(46,rw()/L*.62),h=w*1.8,s=w/46,im=me?IMG.me:IMG.t[c];ctx.fillStyle='#0004';ctx.beginPath();ctx.roundRect(x-w/2+4,y-h/2+6,w,h,10);ctx.fill();if(im)ctx.drawImage(im,x-31*s,y-49.5*s,62*s,99*s)}
+function drawR(){const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);const x0=rx(),w=rw();
+  const off=S.road%400;for(const [sx,sw] of [[0,x0],[x0+w,W-x0-w]]){ctx.save();ctx.beginPath();ctx.rect(sx,0,sw,H);ctx.clip();for(let y=off-400;y<H;y+=400)for(let x=sx-((sx===0)?(400-sw%400):0);x<sx+sw;x+=400)ctx.drawImage(IMG.side,x,y,400,400);ctx.restore()}
+  ctx.save();ctx.beginPath();ctx.rect(x0,0,w,H);ctx.clip();const ro=S.road%256;for(let y=ro-256;y<H;y+=256)for(let x=x0;x<x0+w;x+=256)ctx.drawImage(IMG.road,x,y,256,256);
+  const sg=ctx.createLinearGradient(x0,0,x0+w,0);sg.addColorStop(0,'#0005');sg.addColorStop(.08,'#0000');sg.addColorStop(.92,'#0000');sg.addColorStop(1,'#0005');ctx.fillStyle=sg;ctx.fillRect(x0,0,w,H);ctx.restore();
+  for(const ex of [x0,x0+w-8]){for(let y=(S.road%40)-40;y<H;y+=40){ctx.fillStyle='#e8423a';ctx.fillRect(ex,y,8,20);ctx.fillStyle='#ffffff';ctx.fillRect(ex,y+20,8,20)}}
+  ctx.fillStyle=K.lane;if(SKI===3){ctx.shadowColor=K.lane;ctx.shadowBlur=10}for(let i=1;i<L;i++)for(let y=-80+S.road%80;y<H;y+=80){ctx.beginPath();ctx.roundRect(x0+w/L*i-2.5,y,5,44,2);ctx.fill()}ctx.shadowBlur=0;
+  for(const o of S.objs){const ox=lx(o.lane);
+    if(o.k==='car'){ctx.save();if(o.fly)ctx.globalAlpha=.5;carR(ox,o.y,o.c,0);ctx.restore()}
+    else if(o.k==='coin'){const sx=Math.abs(Math.cos(S.t*5))*.85+.15;ctx.save();ctx.translate(ox,o.y);ctx.scale(sx,1);ctx.drawImage(IMG.coin,-18,-18,36,36);ctx.restore()}
+    else if(o.k==='heart'){const b=1+Math.sin(S.t*6)*.08;ctx.drawImage(IMG.heart,ox-20*b,o.y-20*b,40*b,40*b)}
+    else ctx.drawImage(IMG.shield,ox-22,o.y-22,44,44)}
+  if(!(S.inv>0&&Math.floor(S.inv*10)%2)){if(S.turbo>0){for(let i=0;i<3;i++){const fg=ctx.createLinearGradient(0,PY+44,0,PY+90);fg.addColorStop(0,'#fff6b0');fg.addColorStop(.4,'#ffc23d');fg.addColorStop(1,'#ff3d3d00');ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(S.x-12+i*12,PY+44);ctx.lineTo(S.x-6+i*12,PY+70+Math.random()*24);ctx.lineTo(S.x+i*12,PY+44);ctx.fill()}}
+    carR(S.x,PY,K.car,1);if(S.shield>0){const g=ctx.createRadialGradient(S.x,PY,20,S.x,PY,60);g.addColorStop(0,'#8af0ff00');g.addColorStop(1,'#8af0ff55');ctx.fillStyle=g;ctx.strokeStyle='#bff8ff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(S.x,PY,40,58,0,0,7);ctx.fill();ctx.stroke()}}
+  $('sc').textContent=score();$('bs').textContent=best;$('kmh').textContent=Math.round(S.sp*(S.turbo>0?1.6:1)/4);$('lv').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(Math.max(0,3-S.lives))}
+function draw(){if(IMG.ok&&S)return drawR();const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);ctx.fillStyle=K.grass;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#0000001a';for(let i=0;i<24;i++){const y=((i*90+S.road*1.0)%(H+90))-45;ctx.beginPath();ctx.arc((i*53)%rx(),y,10,0,7);ctx.arc(W-(i*41)%rx(),y+30,12,0,7);ctx.fill()}
+  const x0=rx(),w=rw();ctx.fillStyle=K.road;ctx.fillRect(x0,0,w,H);ctx.fillStyle='#ffffff';ctx.fillRect(x0,0,5,H);ctx.fillRect(x0+w-5,0,5,H);
+  ctx.fillStyle=K.lane;for(let i=1;i<L;i++)for(let y=-80+S.road;y<H;y+=80)ctx.fillRect(x0+w/L*i-2,y,4,44);
+  for(const o of S.objs){const ox=lx(o.lane);
+    if(o.k==='car'){ctx.save();if(o.fly){ctx.globalAlpha=.5}car(ox,o.y,o.c,'#0003');ctx.restore()}
+    else if(o.k==='coin'){ctx.fillStyle='#ffd700';ctx.beginPath();ctx.ellipse(ox,o.y,13*Math.abs(Math.cos(S.t*5))+3,14,0,0,7);ctx.fill();ctx.strokeStyle='#c9961a';ctx.lineWidth=2;ctx.stroke()}
+    else if(o.k==='heart'){const s=14;ctx.fillStyle='#ff3d7f';ctx.beginPath();ctx.moveTo(ox,o.y+s*.8);ctx.bezierCurveTo(ox-s*1.4,o.y-s*.2,ox-s*.6,o.y-s*1.2,ox,o.y-s*.4);ctx.bezierCurveTo(ox+s*.6,o.y-s*1.2,ox+s*1.4,o.y-s*.2,ox,o.y+s*.8);ctx.fill()}
+    else{ctx.fillStyle='#2fb3d8';ctx.beginPath();ctx.arc(ox,o.y,16,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 16px sans-serif';ctx.textAlign='center';ctx.fillText('◆',ox,o.y+6);ctx.textAlign='left'}}
+  if(!(S.inv>0&&Math.floor(S.inv*10)%2)){if(S.turbo>0){ctx.fillStyle='#ffc23d';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(S.x-10+i*10,PY+44);ctx.lineTo(S.x-5+i*10,PY+70+Math.random()*20);ctx.lineTo(S.x+i*10,PY+44);ctx.fill()}}
+    car(S.x,PY,K.car,K.dark,1);if(S.shield>0){ctx.strokeStyle='#8af0ff';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(S.x,PY,40,58,0,0,7);ctx.stroke()}}
+  $('sc').textContent=score();$('bs').textContent=best;$('kmh').textContent=Math.round(S.sp*(S.turbo>0?1.6:1)/4);$('lv').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(Math.max(0,3-S.lives))}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state==='play')upd(dt);else S.t+=dt;draw();requestAnimationFrame(loop)}
+function start(){reset();state='play';G.powers([{id:'turbo',ic:'🚀',n:['Turbo','Turbo'],c:2,fn:()=>{if(state!=='play'||S.turbo>0)return false;S.turbo=4;G.flash(G.t('¡Turbo! Atraviesas todo','Turbo! Nothing can stop you'))}}])}
+function over(){state='over';const s=score(),rec=s>best;if(rec){best=s;G.save('carreras-best',best)}G.report('carreras',{s});
+  G.show(ov,{title:G.t('¡Choque!','Crash!'),num:s,line:G.recLine(rec,best),text:G.t(`Recorriste ${(S.dist/1000).toFixed(1)} km y atrapaste ${S.coins} monedas.`,`You drove ${(S.dist/1000).toFixed(1)} km and grabbed ${S.coins} coins.`)},start)}
+G.show(ov,{title:G.t('Carreras','Road race'),text:G.t('Cambia de carril con las flechas, A y D, o tocando a la izquierda o a la derecha de la pantalla. Esquiva los carros, recoge monedas y atrapa corazones para recuperar vidas. El ◆ te da escudo y el 🚀 turbo te deja atravesar todo por 4 segundos.','Switch lanes with the arrows, A and D, or by tapping the left or right side of the screen. Dodge cars, grab coins and catch hearts to win back lives. The ◆ gives you a shield and the 🚀 turbo lets you smash through anything for 4 seconds.'),btn:G.t('¡Arrancar!','Go!')},start);
+st.addEventListener('pointerdown',e=>{if(e.target.closest('.ov'))return;e.preventDefault();const r=st.getBoundingClientRect();steer(e.clientX-r.left<r.width/2?-1:1)});
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key)){e.preventDefault();steer(-1)}if(['ArrowRight','d','D'].includes(e.key)){e.preventDefault();steer(1)}});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

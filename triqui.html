@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triqui</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;place-items:center;background:#0b2e22;padding:12px}
+.bd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(100%,calc(100vh - 190px),460px);aspect-ratio:1}
+.c{border:0;border-radius:20px;background:var(--cell,#1d6a4f);font-size:clamp(48px,14vw,96px);font-weight:800;line-height:1;padding:0}
+.c.hint{box-shadow:inset 0 0 0 6px var(--gold)}
+.c.x{color:var(--xc,#ff3d7f)}.c.o{color:var(--oc,#ffc23d)}.c.w{background:var(--win,#2b8a5f)}
+.msg{position:absolute;top:10px;left:0;right:0;text-align:center;font-weight:800;font-size:20px}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="n1">Tú</span> <span id="w">0</span> · <span data-t="Empates|Draws">Empates</span> <span id="d">0</span> · <span id="n2">CPU</span> <span id="l">0</span><small><span data-t="Victorias totales|Total wins">Victorias totales</span>: <span id="bs">0</span></small></div></div>
+<div class="stage"><div class="msg" id="msg"></div><div class="bd" id="bd"></div><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('triqui');
+G.prog=()=>score.w;
+const bd=document.getElementById('bd'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const R=document.documentElement.style;R.setProperty('--cell',K.cell);R.setProperty('--win',K.win);R.setProperty('--xc',K.xc);R.setProperty('--oc',K.oc);
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).triqui||0}catch(e){}
+{const st=document.createElement('style');st.textContent=`.stage{background:#0b2e22 url(img/triqui/bg${SKI}.jpg) center/cover no-repeat!important}
+.bd{grid-template-rows:repeat(3,minmax(0,1fr))!important}
+.c{min-height:0;overflow:hidden;background:url(img/triqui/cell${SKI}.png) center/100% 100% no-repeat!important;box-shadow:0 8px 16px #0005;display:grid;place-items:center;transition:transform .1s,filter .1s}
+.c:hover{filter:brightness(1.06)}.c.w{background-image:url(img/triqui/win${SKI}.png)!important;animation:wglow .8s ease-in-out infinite alternate}
+@keyframes wglow{to{filter:brightness(1.18) drop-shadow(0 0 14px #ffd84a)}}
+.c img{width:76%;height:76%;object-fit:contain;margin-top:-6%;pointer-events:none;animation:pin .25s cubic-bezier(.3,1.6,.6,1)}
+@keyframes pin{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+.c.hint{box-shadow:0 0 0 6px var(--gold),0 8px 16px #0005}`;document.head.appendChild(st);
+ for(const f of['cell'+SKI,'win'+SKI,'x'+SKI,'o'+SKI]){const i=new Image();i.src='img/triqui/'+f+'.png'}}
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let b,turn,score={w:0,d:0,l:0},total=G.best('triqui-wins'),over=false,mode=1;
+const tmsg=()=>mode===2?G.t('Turno de ','Turn: ')+(turn==='X'?K.x:K.o):turn==='X'?G.t('Tu turno ('+K.x+')','Your turn ('+K.x+')'):G.t('Pensando…','Thinking…');
+bd.innerHTML=Array.from({length:9},(_,i)=>`<button class="c" data-i="${i}" aria-label="${i+1}"></button>`).join('');const cells=[...bd.children];
+function winner(x){for(const l of L)if(l.every(i=>x[i]&&x[i]===x[l[0]]))return l;return null}
+function render(line){cells.forEach((c,i)=>{{const v=b[i]||'';if(c.dataset.v!==v){c.dataset.v=v;c.innerHTML=v?`<img src="img/triqui/${v==='X'?'x':'o'}${SKI}.png" alt="${v==='X'?K.x:K.o}">`:''}}c.className='c '+(b[i]==='X'?'x':b[i]==='O'?'o':'')+(line&&line.includes(i)?' w':'')});$('w').textContent=score.w;$('d').textContent=score.d;$('l').textContent=score.l;$('bs').textContent=total}
+function find(p){for(const l of L){const v=l.map(i=>b[i]);if(v.filter(x=>x===p).length===2&&v.includes(null))return l[v.indexOf(null)]}return -1}
+function cpu(){const free=b.map((v,i)=>v?-1:i).filter(i=>i>=0);let m=find('O');if(m<0&&Math.random()>.22)m=find('X');
+  if(m<0)m=b[4]===null&&Math.random()<.6?4:free[Math.floor(Math.random()*free.length)];
+  b[m]='O';G.beep(392,.08,'triangle');check()}
+function check(){const w=winner(b);if(w||!b.includes(null)){over=true;let r=w?(b[w[0]]==='X'?'w':'l'):'d';score[r]++;if(r==='w'&&mode===1){total++;G.save('triqui-wins',total)}G.report('triqui',{win:mode===1&&r==='w'});render(w);
+    G.beep(r==='w'?880:r==='l'?150:440,.25);$('msg').textContent='';
+    const ttl=mode===2?(r==='d'?G.t('¡Empate!','Draw!'):G.t('¡Ganó ','Winner: ')+(r==='w'?K.x:K.o)+G.t('!','')):r==='w'?G.t('¡Ganaste!','You win!'):r==='l'?G.t('Ganó la CPU','CPU wins'):G.t('¡Empate!','Draw!');
+    setTimeout(()=>G.choose(ov,{title:ttl,text:G.t('¿Otra ronda?','Another round?')},[[G.t('Otra ronda','Next round'),round],[G.t('Cambiar modo','Change mode'),menu]]),700);return}
+  turn=turn==='X'?'O':'X';$('msg').textContent=tmsg();render()}
+let firstX=true;
+function round(){G.powers([{id:'hint',ic:'💡',n:['Pista','Hint'],c:1,fn:()=>{if(over||(mode===1&&turn!=='X'))return false;const me=turn,ot=me==='X'?'O':'X';let m=find(me);if(m<0)m=find(ot);if(m<0)m=b[4]===null?4:[0,2,6,8].find(i=>b[i]===null)??b.findIndex(v=>v===null);if(m<0)return false;cells[m].classList.add('hint');setTimeout(()=>cells[m].classList.remove('hint'),1500)}}]);
+  b=Array(9).fill(null);over=false;turn=firstX?'X':'O';firstX=!firstX;render();$('msg').textContent=tmsg();if(turn==='O'&&mode===1)setTimeout(cpu,500)}
+function menu(){G.choose(ov,{title:G.t('Triqui','Tic-tac-toe'),text:G.t('Pon tres en línea (horizontal, vertical o diagonal) para ganar. Con 1 jugador juegas con '+K.x+' contra la CPU; con 2 jugadores se turnan en el mismo dispositivo.','Get three in a row (across, down or diagonal) to win. With 1 player you play '+K.x+' against the CPU; with 2 players you take turns on the same device.')},[[G.t('1 jugador','1 player'),()=>setMode(1)],[G.t('2 jugadores','2 players'),()=>setMode(2)]])}
+function setMode(m){mode=m;score={w:0,d:0,l:0};firstX=true;$('n1').textContent=m===2?K.x:G.t('Tú','You');$('n2').textContent=m===2?K.o:'CPU';round()}
+bd.addEventListener('click',e=>{const c=e.target.closest('.c');if(!c||over||(mode===1&&turn!=='X'))return;const i=+c.dataset.i;if(b[i])return;b[i]=turn;G.beep(turn==='X'?523:392,.08);check();if(!over&&mode===1)setTimeout(cpu,450)});
+b=Array(9).fill(null);render();
+menu();
+}
+</script>
+</body></html>

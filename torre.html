@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torre</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span> <span data-t="pisos|floors">pisos</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r"><small data-t="Toca o espacio para soltar|Tap or space to drop">Toca o espacio para soltar</small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="packs/torre.js"></script><script src="base.js"></script>
+<script>
+{
+const K=G.skin('torre');
+G.prog=()=>S.score;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const H=700,BH=34,V=G.fit(st,cv,H),COL=K.blocks;
+let S,state='menu',last=0,best=G.best('torre-best');
+function reset(){const w=Math.min(240,V.W*.5);S={st:[{x:V.W/2-w/2,w}],cur:null,cam:0,fall:[],score:0,perf:0};nextBlock()}
+function nextBlock(){const top=S.st[S.st.length-1],dir=S.st.length%2?1:-1;S.cur={x:dir>0?0:V.W-top.w,w:top.w,dir,sp:(200+S.score*9)*(S.slowN>0?(S.slowN--,.5):1)}}
+reset();
+function dropB(){if(state!=='play')return;const top=S.st[S.st.length-1],c=S.cur;if(S.mag){c.x=top.x;S.mag=false}let l=Math.max(c.x,top.x),r=Math.min(c.x+c.w,top.x+top.w);
+  if(r-l<=0){S.fall.push({x:c.x,w:c.w,y:S.st.length,vy:0});S.cur=null;return over()}
+  if(Math.abs(c.x-top.x)<6){l=top.x;r=top.x+top.w;S.perf++;G.beep(990,.1,'triangle')}else{S.perf=0;G.beep(520+S.score*8,.07);
+    if(c.x<top.x)S.fall.push({x:c.x,w:top.x-c.x,y:S.st.length,vy:0});else S.fall.push({x:top.x+top.w,w:c.x+c.w-(top.x+top.w),y:S.st.length,vy:0})}
+  S.st.push({x:l,w:r-l});S.score++;nextBlock()}
+function upd(dt){const c=S.cur;if(c){c.x+=c.dir*c.sp*dt;if(c.x>V.W-c.w&&c.dir>0||c.x<0&&c.dir<0)c.dir*=-1}
+  const target=Math.max(0,(S.st.length-8)*BH);S.cam+=(target-S.cam)*Math.min(1,dt*5);
+  for(const f of S.fall){f.vy+=900*dt;f.dy=(f.dy||0)+f.vy*dt}S.fall=S.fall.filter(f=>(f.dy||0)<H+200)}
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).torre||0}catch(e){}
+const IMG={ok:false,b:[]};{const L=[['scene','scene'+SKI+'.png']].concat(COL.map((c,j)=>['b'+j,'b'+SKI+'_'+c.slice(1)+'.png']));let n=0;for(const [k,f] of L){const i=new Image();i.onload=()=>{if(++n===L.length)IMG.ok=true};i.src='img/torre/'+f;if(k[0]==='b')IMG.b[+k.slice(1)]=i;else IMG[k]=i}}
+function s3(im,x,y,w,h){const m=4,cap=10,sc=im.width/108,iw=im.width,ih=im.height,c=(cap+m)*sc,cw=cap+m,oh=h+2*m,ow=w+2*m;if(w<2*cap){ctx.drawImage(im,x-m,y-m,ow,oh);return}
+  ctx.drawImage(im,0,0,c,ih,x-m,y-m,cw,oh);ctx.drawImage(im,iw-c,0,c,ih,x+w+m-cw,y-m,cw,oh);ctx.drawImage(im,c,0,iw-2*c,ih,x-m+cw,y-m,ow-2*cw,oh)}
+function blk(x,w,i,dy=0){if(IMG.ok){const y=H-60-(i+1)*BH+S.cam+dy;s3(IMG.b[i%6],x,y,w,BH);return}const y=H-60-(i+1)*BH+S.cam+dy;ctx.fillStyle=COL[i%6];ctx.beginPath();ctx.roundRect(x,y,w,BH-3,6);ctx.fill();ctx.fillStyle='#ffffff35';ctx.fillRect(x+4,y+4,Math.max(0,w-8),6)}
+function draw(){const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);
+  const h=Math.min(1,S.score/40),g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,G.mix(K.sky[0],'#0d1b3a',h*.8));g.addColorStop(1,K.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(IMG.ok){const sw=Math.max(W,1200);ctx.drawImage(IMG.scene,(W-sw)/2,S.cam*.6+S.cam*.4,sw,H)}else{ctx.fillStyle=K.ground;ctx.fillRect(0,H-60+S.cam,W,60)}
+  S.st.forEach((b,i)=>blk(b.x,b.w,i));
+  for(const f of S.fall){ctx.globalAlpha=.7;blk(f.x,f.w,f.y,f.dy||0);ctx.globalAlpha=1}
+  if(S.cur&&state!=='over')blk(S.cur.x,S.cur.w,S.st.length);
+  if(S.perf>1){ctx.shadowColor='#0008';ctx.shadowBlur=8;ctx.fillStyle='#fff';ctx.font='800 26px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.fillText(G.t('¡Perfecto! ×','Perfect! ×')+S.perf,W/2,120);ctx.textAlign='left';ctx.shadowBlur=0}
+  $('sc').textContent=S.score;$('bs').textContent=best}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state!=='menu')upd(dt);draw();requestAnimationFrame(loop)}
+function start(){reset();state='play';G.powers([{id:'mag',ic:'🧲',n:['Imán','Magnet'],c:2,fn:()=>{if(state!=='play'||S.mag)return false;S.mag=true;G.flash(G.t('El próximo bloque caerá perfecto','Next block will land perfectly'))}},{id:'slow',ic:'🐢',n:['Más lento','Slow down'],c:1,fn:()=>{if(state!=='play'||!S.cur)return false;S.cur.sp*=.5;S.slowN=3;G.flash(G.t('¡Bloques lentos!','Slow blocks!'))}}])}
+function over(){state='over';const rec=S.score>best;if(rec){best=S.score;G.save('torre-best',best)}G.report('torre',{s:S.score});G.beep(140,.35,'square',.05);
+  setTimeout(()=>G.show(ov,{title:G.t('¡Se cayó!','It fell!'),num:S.score,line:G.recLine(rec,best),text:G.t('pisos construidos','floors built')},start),700)}
+G.show(ov,{title:G.t('Torre','Stack tower'),text:G.t('El bloque se mueve de lado a lado. Toca o pulsa espacio para soltarlo encima de la torre. Lo que sobresalga se cae, así que apunta bien. El 🧲 imán hace que el próximo bloque caiga perfecto y la 🐢 tortuga los vuelve más lentos.','The block slides back and forth. Tap or press space to drop it on the tower. Whatever hangs over falls off, so aim well. The 🧲 magnet makes the next block land perfectly and the 🐢 turtle slows the blocks down.'),btn:G.t('¡Construir!','Build!')},start);
+st.addEventListener('pointerdown',e=>{if(e.target.closest('.ov'))return;e.preventDefault();dropB()});
+addEventListener('keydown',e=>{if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();dropB()}});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

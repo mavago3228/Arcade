@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tenis de playa</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+</head><body>
+<div class="hud"><div class="big"><span id="n1">Tú</span> <span id="p1">0</span> – <span id="p2">0</span> <span id="n2">CPU</span><small><span data-t="Victorias|Wins">Victorias</span>: <span id="bs">0</span></small></div><div class="r"><small data-t="Primero a 7 gana|First to 7 wins">Primero a 7 gana</small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="packs/pong.js"></script><script src="base.js"></script>
+<script>
+{
+const K=G.skin('pong');
+G.prog=()=>S.p1;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const H=600,V=G.fit(st,cv,H),PH=100,PW=16;
+const ph1=()=>S.big1>0?PH*1.7:PH,ph2=()=>S.big2>0?PH*1.7:PH;
+let S,state='menu',keys={},ty=null,ty2=null,last=0,wins=G.best('pong-wins'),mode=1;
+function serve(dir){const a=(Math.random()-.5)*.8;S.bx=V.W/2;S.by=H/2;S.sp=380;S.vx=Math.cos(a)*dir;S.vy=Math.sin(a);S.wait=.8}
+function reset(){S={y1:H/2,y2:H/2,p1:0,p2:0,big1:0,big2:0,last:0,it:null,itT:6};serve(Math.random()<.5?1:-1)}
+reset();
+function upd(dt){const W=V.W;
+  if(keys.u)S.y1-=520*dt;if(keys.d)S.y1+=520*dt;if(ty!=null)S.y1+=(ty-S.y1)*Math.min(1,dt*16);
+  S.y1=Math.max(ph1()/2,Math.min(H-ph1()/2,S.y1));if(S.big1>0)S.big1-=dt;if(S.big2>0)S.big2-=dt;
+  if(mode===2){if(keys.u2)S.y2-=520*dt;if(keys.d2)S.y2+=520*dt;if(ty2!=null)S.y2+=(ty2-S.y2)*Math.min(1,dt*16)}
+  else{const aim=S.vx>0?S.by:H/2,ms=300+S.p1*25;S.y2+=Math.max(-ms*dt,Math.min(ms*dt,aim-S.y2))}S.y2=Math.max(ph2()/2,Math.min(H-ph2()/2,S.y2));
+  if(!S.it&&(S.itT-=dt)<=0){S.it={x:W/2+(Math.random()-.5)*W*.35,y:80+Math.random()*(H-160),k:Math.random()<.6?'big':'slow',t:7}}
+  if(S.it&&(S.it.t-=dt)<=0){S.it=null;S.itT=6+Math.random()*5}
+  if(S.it&&S.wait<=0&&Math.hypot(S.bx-S.it.x,S.by-S.it.y)<34&&S.last){const k=S.it.k;S.it=null;S.itT=7+Math.random()*5;G.beep(1046,.15,'triangle');
+    if(k==='big'){S['big'+S.last]=9;G.flash(mode===2?G.t('¡Paleta gigante para J','Giant paddle for P')+S.last+'!':S.last===1?G.t('¡Paleta gigante!','Giant paddle!'):G.t('La CPU agarró la paleta gigante','CPU got the giant paddle'))}else{S.sp=Math.max(300,S.sp*.6);G.flash(G.t('¡Pelota lenta!','Slow ball!'))}}
+  if(S.wait>0){S.wait-=dt;return}
+  S.bx+=S.vx*S.sp*dt;S.by+=S.vy*S.sp*dt;
+  if(S.by<12){S.by=12;S.vy=Math.abs(S.vy);G.beep(300,.04)}if(S.by>H-12){S.by=H-12;S.vy=-Math.abs(S.vy);G.beep(300,.04)}
+  const hitP=(px,py,dir,h)=>{if(Math.abs(S.bx-px)<PW/2+12&&Math.abs(S.by-py)<h/2+12&&Math.sign(S.vx)!==dir){S.last=dir>0?1:2;const off=(S.by-py)/(h/2),a=off*1.0;S.vx=Math.cos(a)*dir;S.vy=Math.sin(a);S.sp=Math.min(900,S.sp+35);G.beep(520,.06,'square',.05)}};
+  hitP(40,S.y1,1,ph1());hitP(W-40,S.y2,-1,ph2());
+  if(S.bx<-20){S.p2++;G.beep(160,.25,'triangle');point(1)}else if(S.bx>W+20){S.p1++;G.beep(880,.2);point(-1)}
+}
+function point(dir){S.last=0;if(S.p1>=7||S.p2>=7)return over();serve(dir)}
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).pong||0}catch(e){}
+const IMG={ok:false};{const L={court:'court'+SKI+'.jpg',p1:'pad_'+K.p1.slice(1)+'.png',p2:'pad_'+K.p2.slice(1)+'.png',ball:'ball'+SKI+'.png',big:'big.png',slow:'slow.png'};let n=0,N=Object.keys(L).length;for(const k in L){const i=new Image();i.onload=()=>{if(++n===N)IMG.ok=true};i.src='img/pong/'+L[k];IMG[k]=i}}
+function drawR(){const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);
+  ctx.fillStyle=K.court;ctx.fillRect(0,0,W,H);ctx.drawImage(IMG.court,0,0,W,600);
+  const pad=(x,y,im,h)=>ctx.drawImage(im,x-PW/2-8,y-h/2-8,PW+16,h+16);
+  pad(40,S.y1,IMG.p1,ph1());pad(W-40,S.y2,IMG.p2,ph2());
+  if(S.it){const p=1+Math.sin(performance.now()/160)*.08,r=36*p;ctx.drawImage(S.it.k==='big'?IMG.big:IMG.slow,S.it.x-r,S.it.y-r,2*r,2*r)}
+  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(S.bx+5,S.by+10,12,6,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(S.bx,S.by);ctx.rotate((S.bx+S.by)/14);ctx.drawImage(IMG.ball,-22,-22,44,44);ctx.restore();
+  $('p1').textContent=S.p1;$('p2').textContent=S.p2;$('bs').textContent=wins}
+function draw(){if(IMG.ok&&S)return drawR();const W=V.W;ctx.setTransform(V.k,0,0,V.k,0,0);
+  ctx.fillStyle=K.court;ctx.fillRect(0,0,W,H);ctx.fillStyle=K.dots;for(let i=0;i<30;i++)ctx.fillRect((i*97)%W,(i*53)%H,4,4);
+  ctx.strokeStyle=K.line;ctx.lineWidth=4;ctx.setLineDash([14,14]);ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeRect(10,10,W-20,H-20);
+  const pad=(x,y,c,h)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x-PW/2,y-h/2,PW,h,8);ctx.fill()};
+  pad(40,S.y1,K.p1,ph1());pad(W-40,S.y2,K.p2,ph2());
+  if(S.it){const p=1+Math.sin(performance.now()/160)*.08;ctx.fillStyle=S.it.k==='big'?'#3fbf6acc':'#2fb3d8cc';ctx.beginPath();ctx.arc(S.it.x,S.it.y,24*p,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';if(S.it.k==='big'){ctx.fillRect(S.it.x-4,S.it.y-14,8,28);ctx.beginPath();ctx.moveTo(S.it.x-10,S.it.y-10);ctx.lineTo(S.it.x,S.it.y-20);ctx.lineTo(S.it.x+10,S.it.y-10);ctx.moveTo(S.it.x-10,S.it.y+10);ctx.lineTo(S.it.x,S.it.y+20);ctx.lineTo(S.it.x+10,S.it.y+10);ctx.fill()}else{ctx.font='800 22px sans-serif';ctx.textAlign='center';ctx.fillText('🐌',S.it.x,S.it.y+8);ctx.textAlign='left'}}
+  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(S.bx+4,S.by+8,12,6,0,0,7);ctx.fill();
+  ctx.fillStyle=K.ball;ctx.beginPath();ctx.arc(S.bx,S.by,12,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(S.bx,S.by,12,.4,2.6);ctx.stroke();
+  $('p1').textContent=S.p1;$('p2').textContent=S.p2;$('bs').textContent=wins}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state==='play')upd(dt);draw();requestAnimationFrame(loop)}
+function start(){reset();ty=ty2=null;keys={};state='play';$('n1').textContent=mode===2?G.t('J1','P1'):G.t('Tú','You');$('n2').textContent=mode===2?G.t('J2','P2'):'CPU'}
+function menu(){G.choose(ov,{title:G.t('Tenis de playa','Beach tennis'),text:G.t('Gana el primero que llegue a 7 puntos. Pega la pelota contra los poderes: el verde le da una paleta gigante a quien la tocó por última vez y el azul hace la pelota más lenta. 1 jugador: mueve tu paleta con el dedo, el mouse o las flechas. 2 jugadores: el izquierdo usa W y S (o toca su mitad de la pantalla) y el derecho usa ↑ y ↓ (o toca la otra mitad).','First to 7 points wins. Hit the ball into a power-up: green makes the last player to touch the ball get a giant paddle, blue slows the ball. 1 player: move your paddle with your finger, mouse or arrows. 2 players: left uses W and S (or touches their half of the screen), right uses ↑ and ↓ (or touches the other half).')},[[G.t('1 jugador','1 player'),()=>{mode=1;start()}],[G.t('2 jugadores','2 players'),()=>{mode=2;start()}]])}
+function over(){state='over';const win=S.p1>S.p2;
+  if(mode===2){G.report('pong',{});G.choose(ov,{title:win?G.t('¡Ganó el Jugador 1!','Player 1 wins!'):G.t('¡Ganó el Jugador 2!','Player 2 wins!'),text:S.p1+' – '+S.p2},[[G.t('Otra vez','Play again'),start],[G.t('Cambiar modo','Change mode'),menu]]);return}
+  if(win){wins++;G.save('pong-wins',wins)}G.report('pong',{s:S.p1,win});
+  G.choose(ov,{title:win?G.t('¡Ganaste!','You win!'):G.t('Ganó la CPU','CPU wins'),text:S.p1+' – '+S.p2+' · '+G.t('Victorias: ','Wins: ')+wins},[[G.t('Otra vez','Play again'),start],[G.t('Cambiar modo','Change mode'),menu]])}
+menu();
+const py=e=>{if(mode===2&&e.pointerType==='mouse'&&!e.buttons&&e.type==='pointermove')return;const r=st.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*H;if(mode===2&&e.clientX-r.left>r.width/2)ty2=y;else ty=y};
+st.addEventListener('pointermove',py);st.addEventListener('pointerdown',py);
+const U1=mode=>mode===2?['w','W']:['ArrowUp','w','W'],D1=mode=>mode===2?['s','S']:['ArrowDown','s','S'];
+addEventListener('keydown',e=>{if(U1(mode).includes(e.key)){keys.u=1;ty=null;e.preventDefault()}if(D1(mode).includes(e.key)){keys.d=1;ty=null;e.preventDefault()}if(mode===2&&e.key==='ArrowUp'){keys.u2=1;ty2=null;e.preventDefault()}if(mode===2&&e.key==='ArrowDown'){keys.d2=1;ty2=null;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=e.key;if(k==='w'||k==='W')keys.u=0;if(k==='s'||k==='S')keys.d=0;if(k==='ArrowUp'){if(mode===2)keys.u2=0;else keys.u=0}if(k==='ArrowDown'){if(mode===2)keys.d2=0;else keys.d=0}});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

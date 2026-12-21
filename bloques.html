@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloques que caen</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.ctl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 12px 12px;max-width:420px;margin:0 auto;width:100%}
+.ctl button{height:52px;border:0;border-radius:14px;background:var(--panel);font-size:22px;font-weight:800}
+@media (hover:hover) and (pointer:fine){.ctl{display:none}}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big"><span id="ln">0</span> <span data-t="líneas|lines">líneas</span><small><span data-t="Nivel|Level">Nivel</span> <span id="lvl">1</span></small></div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<div class="ctl"><button data-a="l" data-ta="Izquierda|Left">◀</button><button data-a="r" data-ta="Girar|Rotate">⟳</button><button data-a="rt" data-ta="Derecha|Right">▶</button><button data-a="d" data-ta="Bajar|Down">▼</button><button data-a="h" data-ta="Soltar|Drop">⤓</button></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="packs/bloques.js"></script><script src="base.js"></script>
+<script>
+{
+const K=G.skin('bloques');
+G.prog=()=>S.lines;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov'),$=id=>document.getElementById(id);
+const COLS=10,ROWS=20,H=640,V=G.fit(st,cv,H);
+const SH=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]]];
+let S,state='menu',last=0,best=G.best('bloques-best'),bag=[];
+const nextType=()=>{if(!bag.length)bag=[0,1,2,3,4,5,6].sort(()=>Math.random()-.5);return bag.pop()};
+function piece(t){const m=SH[t].map(r=>[...r]);return{t,m,x:Math.floor((COLS-m[0].length)/2),y:-1}}
+function fits(p,m=p.m,x=p.x,y=p.y){for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++)if(m[r][c]){const X=x+c,Y=y+r;if(X<0||X>=COLS||Y>=ROWS)return false;if(Y>=0&&S.b[Y][X]>=0)return false}return true}
+function reset(){S={b:Array.from({length:ROWS},()=>Array(COLS).fill(-1)),score:0,lines:0,level:1,acc:0,cur:null,next:nextType(),flash:[],t:0};spawn()}
+function spawn(){S.cur=piece(S.next);S.next=nextType();if(!fits(S.cur))over()}
+function rot(){const p=S.cur,m=p.m[0].map((_,c)=>p.m.map(r=>r[c]).reverse());for(const k of[0,-1,1,-2,2])if(fits(p,m,p.x+k)){p.m=m;p.x+=k;G.beep(600,.03,'triangle',.03);return}}
+function mv(d){if(state!=='play')return;if(fits(S.cur,S.cur.m,S.cur.x+d))S.cur.x+=d}
+function lock(){const p=S.cur;for(let r=0;r<p.m.length;r++)for(let c=0;c<p.m[r].length;c++)if(p.m[r][c]){if(p.y+r<0)return over();S.b[p.y+r][p.x+c]=p.t}
+  let n=0;for(let r=ROWS-1;r>=0;r--){if(S.b[r].every(v=>v>=0)){S.b.splice(r,1);S.b.unshift(Array(COLS).fill(-1));n++;r++}}
+  if(n){S.lines+=n;S.score+=[0,100,300,500,800][n]*S.level;S.level=1+Math.floor(S.lines/10);G.beep(660+n*120,.15);if(n>=4)G.flash(G.t('¡Cuatro líneas!','Four lines!'))}else G.beep(220,.04,'square',.03);spawn()}
+function down(){if(state!=='play')return;if(fits(S.cur,S.cur.m,S.cur.x,S.cur.y+1)){S.cur.y++;return true}lock();return false}
+function hard(){if(state!=='play')return;let k=0;while(fits(S.cur,S.cur.m,S.cur.x,S.cur.y+1)){S.cur.y++;k++}S.score+=k*2;lock()}
+function upd(dt){S.t+=dt;S.acc+=dt;const iv=Math.max(.08,.8-(S.level-1)*.07);while(S.acc>=iv&&state==='play'){S.acc-=iv;down()}}
+function geo(){const c=Math.floor(Math.min((H-20)/ROWS,(V.W-20)/(COLS+5.5)));const bw=c*COLS;return{c,ox:Math.round((V.W-bw-c*5)/2),oy:Math.round((H-c*ROWS)/2)}}
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).bloques||0}catch(e){}
+const IMG={ok:false};{const L=[['cell','cell.png'],['grain','grain.png'],['bg','bg'+SKI+'.jpg']];let n=0;for(const [k,f] of L){const i=new Image();i.onload=()=>{if(++n===L.length)IMG.ok=true};i.src='img/bloques/'+f;IMG[k]=i}}
+function cell(x,y,c,col){if(IMG.ok){if(SKI===2){ctx.shadowColor=col;ctx.shadowBlur=c*.5}ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x+1,y+1,c-2,c-2,c*.18);ctx.fill();ctx.shadowBlur=0;if(SKI===3)ctx.drawImage(IMG.grain,x+1,y+1,c-2,c-2);ctx.drawImage(IMG.cell,x+1,y+1,c-2,c-2);return}ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x+1,y+1,c-2,c-2,c*.2);ctx.fill();ctx.fillStyle='#ffffff40';ctx.fillRect(x+c*.2,y+c*.15,c*.6,c*.15)}
+function draw(){const W=V.W,{c,ox,oy}=geo();ctx.setTransform(V.k,0,0,V.k,0,0);ctx.fillStyle=K.bg;ctx.fillRect(0,0,W,H);if(IMG.ok){const s2=Math.max(W,H);ctx.drawImage(IMG.bg,(W-s2)/2,(H-s2)/2,s2,s2);ctx.save();ctx.shadowColor='#000a';ctx.shadowBlur=24;ctx.fillStyle='#00000088';ctx.beginPath();ctx.roundRect(ox-8,oy-8,c*COLS+16,c*ROWS+16,14);ctx.fill();ctx.restore();const bg2=ctx.createLinearGradient(0,oy,0,oy+c*ROWS);bg2.addColorStop(0,'#ffffff14');bg2.addColorStop(1,'#00000030');ctx.fillStyle=bg2;ctx.beginPath();ctx.roundRect(ox-8,oy-8,c*COLS+16,c*ROWS+16,14);ctx.fill();ctx.strokeStyle='#ffffff30';ctx.lineWidth=2;ctx.stroke()}
+  ctx.fillStyle='#0003';ctx.fillRect(ox,oy,c*COLS,c*ROWS);ctx.strokeStyle=K.grid||'#ffffff10';ctx.lineWidth=1;for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(ox+x*c,oy);ctx.lineTo(ox+x*c,oy+ROWS*c);ctx.stroke()}for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(ox,oy+y*c);ctx.lineTo(ox+COLS*c,oy+y*c);ctx.stroke()}
+  for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++)if(S.b[r][q]>=0)cell(ox+q*c,oy+r*c,c,K.cols[S.b[r][q]]);
+  const p=S.cur;if(p&&state!=='over'){let gy=p.y;while(fits(p,p.m,p.x,gy+1))gy++;ctx.globalAlpha=.25;for(let r=0;r<p.m.length;r++)for(let q=0;q<p.m[r].length;q++)if(p.m[r][q]&&gy+r>=0)cell(ox+(p.x+q)*c,oy+(gy+r)*c,c,K.cols[p.t]);ctx.globalAlpha=1;
+    for(let r=0;r<p.m.length;r++)for(let q=0;q<p.m[r].length;q++)if(p.m[r][q]&&p.y+r>=0)cell(ox+(p.x+q)*c,oy+(p.y+r)*c,c,K.cols[p.t])}
+  const nx=ox+COLS*c+c*.8;ctx.fillStyle='#ffffffcc';ctx.font=`700 ${Math.max(12,c*.6)}px "Baloo 2",sans-serif`;ctx.fillText(G.t('Sigue','Next'),nx,oy+c*.8);
+  const m=SH[S.next],s=c*.8;for(let r=0;r<m.length;r++)for(let q=0;q<m[r].length;q++)if(m[r][q])cell(nx+q*s,oy+c*1.4+r*s,s,K.cols[S.next]);
+  $('sc').textContent=S.score;$('bs').textContent=best;$('ln').textContent=S.lines;$('lvl').textContent=S.level}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(state==='play')upd(dt);draw();requestAnimationFrame(loop)}
+function start(){reset();state='play';G.powers([{id:'bomb',ic:'💣',n:['Bomba (2 filas)','Bomb (2 rows)'],c:2,fn:()=>{if(state!=='play')return false;S.b.splice(ROWS-2,2);S.b.unshift(Array(COLS).fill(-1),Array(COLS).fill(-1));G.beep(120,.3,'sawtooth',.06);G.flash(G.t('¡Boom! Adiós a 2 filas','Boom! 2 rows gone'))}},
+  {id:'swap',ic:'🔁',n:['Cambiar pieza','Swap piece'],c:2,fn:()=>{if(state!=='play')return false;const t=S.cur.t,np=piece(S.next);np.x=S.cur.x;np.y=S.cur.y;if(!fits(np)){np.x=Math.floor((COLS-np.m[0].length)/2);np.y=-1}if(!fits(np))return false;S.cur=np;S.next=t}}])}
+function over(){if(state!=='play')return;state='over';const rec=S.score>best;if(rec){best=S.score;G.save('bloques-best',best)}G.report('bloques',{s:S.score,m:S.lines});G.beep(150,.5,'sawtooth',.05);
+  G.show(ov,{title:G.t('¡Se llenó!','It’s full!'),num:S.score,line:G.recLine(rec,best),text:G.t(`Hiciste ${S.lines} líneas.`,`You cleared ${S.lines} lines.`)},start)}
+reset();state='menu';
+G.show(ov,{title:G.t('Bloques que caen','Falling blocks'),text:G.t('Acomoda las piezas para llenar filas completas y borrarlas. Flechas ← → para mover, ↑ para girar, ↓ para bajar y espacio para soltar de una. En pantalla táctil usa los botones. Poderes: 💣 borra las 2 filas de abajo y 🔁 cambia la pieza actual por la siguiente.','Fit the pieces together to fill complete rows and clear them. ← → to move, ↑ to rotate, ↓ to drop faster and space to drop instantly. On touch screens use the buttons. Powers: 💣 clears the bottom 2 rows and 🔁 swaps the current piece for the next one.'),btn:G.t('¡Jugar!','Play!')},start);
+addEventListener('keydown',e=>{if(state!=='play')return;const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A'){e.preventDefault();mv(-1)}else if(k==='ArrowRight'||k==='d'||k==='D'){e.preventDefault();mv(1)}else if(k==='ArrowUp'||k==='w'||k==='W'||k==='x'){e.preventDefault();rot()}else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();if(down())S.score++;S.acc=0}else if(k===' '){e.preventDefault();hard()}});
+document.querySelectorAll('.ctl button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play')return;const a=b.dataset.a;if(a==='l')mv(-1);else if(a==='rt')mv(1);else if(a==='r')rot();else if(a==='d'){if(down())S.score++}else hard()}));
+let sx=0,sy=0,moved=false;st.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;moved=false});
+st.addEventListener('pointermove',e=>{if(!e.buttons&&e.pointerType==='mouse')return;const dx=e.clientX-sx;if(Math.abs(dx)>28){mv(Math.sign(dx));sx=e.clientX;moved=true}if(e.clientY-sy>60&&!moved){hard();moved=true;sy=e.clientY}});
+st.addEventListener('pointerup',e=>{if(!moved&&!e.target.closest('.ov')&&state==='play')rot()});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

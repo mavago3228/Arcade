@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buscaminas</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;place-items:center;background:var(--bg2,#0b2e22);padding:10px}
+.bd{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:4px;width:min(100%,calc(100vh - 230px),520px);aspect-ratio:1}
+.c{border:0;border-radius:8px;background:var(--cover,#3fbf6a);box-shadow:inset 0 -4px 0 var(--shade,#2b8a4a);font-weight:800;font-size:clamp(14px,4vw,24px);padding:0;display:grid;place-items:center}
+.c.o{background:var(--open,#f3d99a);box-shadow:none}
+.c.b{background:#e8423a}
+.tg{display:flex;justify-content:center;padding:0 0 12px}
+.tg button{min-height:46px;padding:0 20px;border:0;border-radius:14px;background:var(--panel);font-weight:800}
+.tg button[aria-pressed=true]{background:var(--gold);color:#0b2e22}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="tm">0</span> s<small><span data-t="Mejor tiempo|Best time">Mejor tiempo</span>: <span id="bs">—</span></small></div><div class="r big"><span id="fl">10</span> 🚩<small data-t="Minas restantes|Mines left">Minas restantes</small></div></div>
+<div class="stage"><div class="bd" id="bd"></div><div class="ov" id="ov"></div></div>
+<div class="tg"><button id="mode" aria-pressed="false"></button></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('minas');
+G.prog=()=>open.filter(Boolean).length;
+const R=document.documentElement.style;R.setProperty('--bg2',K.bg);R.setProperty('--cover',K.cover);R.setProperty('--shade',K.shade);R.setProperty('--open',K.open);
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).minas||0}catch(e){}
+{const st=document.createElement('style');st.textContent=`.stage{background:${K.bg} url(img/minas/bg${SKI}.jpg) center/cover no-repeat!important}
+.bd{padding:10px;border-radius:18px;background:linear-gradient(#ffffff22,#0000002a),${K.shade};box-shadow:0 14px 30px #0008,inset 0 2px 0 #ffffff33;box-sizing:border-box}
+.c{background:url(img/minas/cover${SKI}.png) center/100% 100% no-repeat!important;box-shadow:none!important;border-radius:9px;transition:transform .08s,filter .1s}
+.c:not(.o):hover{filter:brightness(1.08);transform:translateY(-1px)}
+.c.o{background-image:url(img/minas/open${SKI}.png)!important;text-shadow:0 1px 0 #fff8}
+.c.b{background-image:url(img/minas/boom.png)!important;animation:boom .35s}
+@keyframes boom{0%{transform:scale(1.4)}100%{transform:scale(1)}}
+.c img{width:82%;height:82%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 2px #0005)}
+.c:not(.o) img{animation:flagin .2s cubic-bezier(.3,1.6,.6,1)}@keyframes flagin{from{transform:scale(.3) translateY(8px)}}`;document.head.appendChild(st);
+ for(const f of['cover'+SKI+'.png','open'+SKI+'.png','mine.png','flag.png','boom.png','bg'+SKI+'.jpg']){const i=new Image();i.src='img/minas/'+f}}
+const N=9,M=10,bd=document.getElementById('bd'),ov=document.getElementById('ov'),$=id=>document.getElementById(id),NC=['','#2f6fd8','#2b8a4a','#e8423a','#6a2fd8','#a8124a','#0b8a8a','#111','#666'];
+let mine,open,flag,first,done,t0,timer,flagMode=false,best=G.best('minas-best');
+bd.innerHTML=Array.from({length:N*N},(_,i)=>`<button class="c" data-i="${i}"></button>`).join('');const cells=[...bd.children];
+const nb=i=>{const r=Math.floor(i/N),c=i%N,o=[];for(let dr=-1;dr<2;dr++)for(let dc=-1;dc<2;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&cc>=0&&rr<N&&cc<N)o.push(rr*N+cc)}return o};
+const cnt=i=>nb(i).filter(j=>mine[j]).length;
+function setMode(){$('mode').textContent=flagMode?G.t('Modo: poner bandera 🚩','Mode: place flag 🚩'):G.t('Modo: descubrir ⛏','Mode: dig ⛏');$('mode').setAttribute('aria-pressed',flagMode)}
+function start(){G.powers([{id:'radar',ic:'📡',n:['Radar','Radar'],c:2,fn:()=>{if(first||done)return false;const c=mine.map((m,j)=>m&&!flag[j]?j:-1).filter(j=>j>=0);if(!c.length)return false;const j=c[Math.floor(Math.random()*c.length)];flag[j]=true;render();cells[j].animate([{transform:'scale(1.3)'},{transform:'scale(1)'}],400);G.flash(G.t('¡El radar encontró una mina!','Radar found a mine!'))}},{id:'shield',ic:'🛡',n:['Escudo','Shield'],c:1,passive:1}]);
+  mine=Array(N*N).fill(false);open=Array(N*N).fill(false);flag=Array(N*N).fill(false);first=true;done=false;clearInterval(timer);$('tm').textContent=0;render()}
+function plant(safe){const ban=new Set([safe,...nb(safe)]);let k=0;while(k<M){const i=Math.floor(Math.random()*N*N);if(!mine[i]&&!ban.has(i)){mine[i]=true;k++}}}
+function reveal(i){if(open[i]||flag[i])return;open[i]=true;if(!mine[i]&&cnt(i)===0)nb(i).forEach(reveal)}
+function render(){cells.forEach((c,i)=>{c.className='c'+(open[i]?' o':'')+(open[i]&&mine[i]?' b':'');{const t=open[i]?(mine[i]?'M':(cnt(i)||'')):(flag[i]?'F':'');if(c.dataset.v!==String(t)){c.dataset.v=t;c.innerHTML=t==='M'?'<img src="img/minas/mine.png" alt="💣">':t==='F'?'<img src="img/minas/flag.png" alt="🚩">':t}}c.style.color=open[i]&&!mine[i]?NC[cnt(i)]:''});
+  $('fl').textContent=M-flag.filter(Boolean).length;$('bs').textContent=best||'—'}
+function act(i,asFlag){if(done)return;
+  if(asFlag){if(!open[i]){flag[i]=!flag[i];G.beep(500,.04)}render();return}
+  if(flag[i])return;
+  if(first){plant(i);first=false;t0=Date.now();timer=setInterval(()=>$('tm').textContent=Math.floor((Date.now()-t0)/1000),250)}
+  if(mine[i]&&G.pwGet('shield')>0){G.pwSet('shield',0);flag[i]=true;render();G.beep(300,.2,'triangle');G.flash(G.t('¡El escudo te salvó de una mina!','Your shield saved you from a mine!'));return}
+  if(mine[i]){done=true;clearInterval(timer);mine.forEach((m,j)=>{if(m)open[j]=true});render();G.beep(110,.5,'sawtooth',.06);G.report('minas',{});
+    setTimeout(()=>G.show(ov,{title:G.t('¡Boom!','Boom!'),text:G.t('Pisaste una mina. ¡Inténtalo otra vez!','You hit a mine. Try again!')},start),700);return}
+  reveal(i);G.beep(600,.03);render();
+  if(open.filter(Boolean).length===N*N-M){done=true;clearInterval(timer);const s=Math.floor((Date.now()-t0)/1000);const rec=!best||s<best;if(rec){best=s;G.save('minas-best',best)}render();G.beep(880,.25);G.report('minas',{low:s,win:1});
+    setTimeout(()=>G.show(ov,{title:G.t('¡Despejaste el campo!','Field cleared!'),num:s+' s',line:G.recLine(rec,best,' s')},start),500)}}
+let lp=null,lpFired=false;
+bd.addEventListener('pointerdown',e=>{const c=e.target.closest('.c');if(!c)return;lpFired=false;lp=setTimeout(()=>{lpFired=true;act(+c.dataset.i,true)},450)});
+bd.addEventListener('pointerup',()=>clearTimeout(lp));bd.addEventListener('pointerleave',()=>clearTimeout(lp));
+bd.addEventListener('click',e=>{const c=e.target.closest('.c');if(!c||lpFired)return;act(+c.dataset.i,flagMode)});
+bd.addEventListener('contextmenu',e=>{e.preventDefault();const c=e.target.closest('.c');if(c&&!lpFired)act(+c.dataset.i,true)});
+$('mode').onclick=()=>{flagMode=!flagMode;setMode()};setMode();
+start();
+G.show(ov,{title:G.t('Buscaminas','Minesweeper'),text:G.t('Descubre todas las casillas sin pisar las 10 minas. Los números dicen cuántas minas hay alrededor. Para poner bandera: clic derecho, mantén pulsado o usa el botón de modo. El radar marca una mina y el escudo te salva de la primera que pises.','Uncover every square without hitting the 10 mines. Numbers show how many mines are nearby. To flag: right-click, long-press or use the mode button. The radar flags a mine and the shield saves you from the first one you hit.'),btn:G.t('¡Jugar!','Play!')},()=>{});
+}
+</script>
+</body></html>

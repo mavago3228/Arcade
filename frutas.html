@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lluvia de frutas</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="base.css">
+</head><body>
+<div class="hud"><div class="big"><span id="sc">0</span><small><span data-t="Récord|Best">Récord</span> <span id="bs">0</span></small></div><div class="r big" id="lv" style="color:var(--pink)">♥♥♥</div></div>
+<div class="stage" id="st"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="packs/frutas.js"></script><script src="base.js"></script>
+<script>
+{
+const K=G.skin('frutas');
+G.prog=()=>S.score;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),ov=document.getElementById('ov');
+const H=600;let W=800,k=1;
+function rs(){const r=st.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=r.width*d;cv.height=r.height*d;k=cv.height/H;W=cv.width/k}
+const ro=new ResizeObserver(rs);ro.observe(st);rs();
+const KINDS=[{c:'#ffb020',c2:'#ff7a1a',r:20,p:1,n:'mango'},{c:'#ff9a2e',c2:'#e86a10',r:17,p:1,n:'lulo'},{c:'#c8e04a',c2:'#ff6f8a',r:18,p:2,n:'guayaba'},{c:'#ffd23d',c2:'#c9961a',r:22,p:3,n:'piña'}];
+let S,state='menu',keys={},tx=null,last=0,best=G.best('frutas-best');
+function reset(){S={big:0,slow:0,bx:W/2,items:[],lives:3,score:0,t:0,spawn:0,parts:[],flash:0}}
+reset();
+function spawn(){const pr=Math.random();if(S.lives<3&&pr>.93){S.items.push({x:40+Math.random()*(W-80),y:-30,vy:180,power:'heart',rot:0,vr:0});return}
+  if(pr<.08){S.items.push({x:40+Math.random()*(W-80),y:-30,vy:190,power:pr<.04?'big':'slow',rot:0,vr:1.5});return}
+  const coco=Math.random()<.18+Math.min(.15,S.score*.002);const kd=coco?null:KINDS[Math.floor(Math.random()*KINDS.length)];
+  S.items.push({x:40+Math.random()*(W-80),y:-30,vy:170+S.score*2.2+Math.random()*80,coco,kd,rot:Math.random()*6,vr:(Math.random()-.5)*4})}
+function upd(dt){
+  if(S.big>0)S.big-=dt;if(S.slow>0)S.slow-=dt;S.t+=dt;S.spawn-=dt;if(S.spawn<=0){spawn();S.spawn=Math.max(.32,1-S.score*.008)}
+  if(keys.l)S.bx-=620*dt;if(keys.r)S.bx+=620*dt;if(tx!=null)S.bx+=(tx-S.bx)*Math.min(1,dt*14);
+  S.bx=Math.max(60,Math.min(W-60,S.bx));if(S.flash>0)S.flash-=dt;
+  for(const f of S.items){f.y+=f.vy*dt*(S.slow>0&&!f.power?.5:1);f.rot+=f.vr*dt;
+    if(!f.done&&f.y>H-92&&f.y<H-50&&Math.abs(f.x-S.bx)<62*(S.big>0?1.6:1)){f.done=1;
+      if(f.power){if(f.power==='heart'){S.lives=Math.min(3,S.lives+1);G.flash(G.t('¡Vida recuperada!','Life restored!'))}else if(f.power==='big'){S.big=7;G.flash(G.t('¡Canasta gigante!','Giant basket!'))}else{S.slow=6;G.flash(G.t('¡Cámara lenta!','Slow motion!'))}G.beep(1046,.15,'triangle');burst(f.x,f.y,'#fff')}
+      else if(f.coco){S.lives--;S.flash=.4;G.sfx('hit');burst(f.x,f.y,'#8a5a2b')}
+      else{S.score+=f.kd.p;G.sfx('coin');burst(f.x,f.y,f.kd.c)}}
+    if(!f.done&&f.y>H+30){f.done=1;if(!f.coco&&!f.power){S.lives--;S.flash=.3;G.beep(200,.2,'triangle')}}}
+  S.items=S.items.filter(f=>!f.done);
+  for(const p of S.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.l-=dt}S.parts=S.parts.filter(p=>p.l>0);
+  if(S.lives<=0)over();
+}
+function burst(x,y,c){for(let i=0;i<10;i++)S.parts.push({x,y,vx:(Math.random()-.5)*300,vy:-Math.random()*250,l:.6,c})}
+// Imágenes renderizadas
+const IMG={ok:false};let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).frutas||0}catch(e){}
+{const names=['mango','lulo','guayaba','pina','coco','star','snow','heart','sea','sand','basket'+SKI,'palm'+SKI,'../colibri/cloud0','../colibri/cloud1'];let n=0;
+ for(const nm of names){const im=new Image();im.onload=()=>{if(++n===names.length)IMG.ok=true};im.src='img/frutas/'+nm+'.png';IMG[nm.replace('../colibri/','').replace(/(basket|palm)\d/,'$1')]=im}}
+const FN={mango:'mango',lulo:'lulo',guayaba:'guayaba','piña':'pina'};
+function fruit(f){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);
+  if(IMG.ok){if(f.power){const p=1+Math.sin(S.t*8)*.07;ctx.scale(p,p);ctx.rotate(-f.rot);ctx.drawImage(IMG[f.power==='heart'?'heart':f.power==='big'?'star':'snow'],-35,-35,70,70)}
+    else ctx.drawImage(IMG[f.coco?'coco':FN[f.kd.n]],-35,-44,70,80);ctx.restore();return}
+  if(f.power==='heart'){const p=1+Math.sin(S.t*8)*.08;ctx.scale(p,p);ctx.fillStyle='#ffffff66';ctx.beginPath();ctx.arc(0,0,28,0,7);ctx.fill();ctx.fillStyle='#ff3d7f';ctx.beginPath();ctx.moveTo(0,16);ctx.bezierCurveTo(-30,-4,-14,-28,0,-11);ctx.bezierCurveTo(14,-28,30,-4,0,16);ctx.fill();ctx.restore();return}
+  if(f.power){ctx.fillStyle=f.power==='big'?'#ffd70066':'#8ad0ff66';ctx.beginPath();ctx.arc(0,0,28,0,7);ctx.fill();ctx.fillStyle=f.power==='big'?'#ffd700':'#d8f4ff';ctx.beginPath();if(f.power==='big'){for(let i=0;i<10;i++){const r=i%2?9:22,a=i*Math.PI/5-Math.PI/2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill()}else{ctx.strokeStyle='#d8f4ff';ctx.lineWidth=4;for(let i=0;i<3;i++){ctx.rotate(Math.PI/3);ctx.moveTo(-18,0);ctx.lineTo(18,0)}ctx.stroke()}ctx.restore();return}
+  if(f.coco){ctx.fillStyle='#6b3f1f';ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.fill();ctx.fillStyle='#3a2210';for(const a of[0,2.1,4.2]){ctx.beginPath();ctx.arc(Math.cos(a)*7,Math.sin(a)*7,3.5,0,7);ctx.fill()}ctx.strokeStyle='#8b5a32';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,16,.5,2);ctx.stroke()}
+  else{const d=f.kd;const g=ctx.createRadialGradient(-6,-6,2,0,0,d.r);g.addColorStop(0,d.c);g.addColorStop(1,d.c2);ctx.fillStyle=g;ctx.beginPath();
+    if(d.n==='mango')ctx.ellipse(0,0,d.r,d.r*.78,.4,0,7);else if(d.n==='piña')ctx.ellipse(0,4,d.r*.8,d.r,0,0,7);else ctx.arc(0,0,d.r,0,7);ctx.fill();
+    if(d.n==='piña'){ctx.strokeStyle='#a0700f';ctx.lineWidth=1.5;for(let i=-2;i<3;i++){ctx.beginPath();ctx.moveTo(i*7-10,-12);ctx.lineTo(i*7+10,22);ctx.stroke()}ctx.fillStyle='#2f9e4a';for(let i=-1;i<2;i++){ctx.beginPath();ctx.moveTo(i*5,-16);ctx.lineTo(i*10,-34);ctx.lineTo(i*5+4,-16);ctx.fill()}}
+    else{ctx.fillStyle='#2f9e4a';ctx.beginPath();ctx.ellipse(5,-d.r,8,4,-.5,0,7);ctx.fill()}}
+  ctx.restore()}
+function draw(){ctx.setTransform(k,0,0,k,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,K.sky[0]);g.addColorStop(.7,K.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(IMG.ok){const sg=ctx.createRadialGradient(W*.82,90,20,W*.82,90,170);sg.addColorStop(0,K.sun+'aa');sg.addColorStop(1,K.sun+'00');ctx.fillStyle=sg;ctx.fillRect(0,0,W,H*.6)}
+  ctx.fillStyle=K.sun;ctx.beginPath();ctx.arc(W*.82,90,44,0,7);ctx.fill();
+  if(IMG.ok){ctx.globalAlpha=SKI===2?.25:.85;for(let i=0;i<2;i++){const cw=240,cx=((i*W*.55+60-S.t*8)%(W+cw)+W+cw)%(W+cw)-cw;ctx.drawImage(IMG['cloud'+i],cx,50+i*70,cw,cw*.45)}ctx.globalAlpha=1}
+  ctx.fillStyle=K.sea;ctx.fillRect(0,H-150,W,50);ctx.fillStyle=K.sand;ctx.fillRect(0,H-100,W,100);
+  if(IMG.ok){const o=(S.t*14)%W;ctx.drawImage(IMG.sea,-o,H-150,W,50);ctx.drawImage(IMG.sea,W-o,H-150,W,50);ctx.drawImage(IMG.sand,0,H-102,W,102);
+    const ps=.85;for(const[px,fl]of[[50,1],[W-60,-1]]){ctx.save();ctx.translate(px,0);ctx.scale(fl,1);ctx.drawImage(IMG.palm,-150*ps,H-90-470*ps,320*ps,470*ps);ctx.restore()}}
+  else {
+  // palmas
+  for(const px of[50,W-60]){ctx.strokeStyle='#6b4a2a';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(px,H-90);ctx.quadraticCurveTo(px+(px<W/2?40:-40),H-260,px+(px<W/2?20:-20),H-360);ctx.stroke();ctx.fillStyle=K.palm;const tx0=px+(px<W/2?20:-20);for(let a=0;a<6;a++){const an=-Math.PI/2+(a-2.5)*.6;ctx.beginPath();ctx.moveTo(tx0,H-360);ctx.quadraticCurveTo(tx0+Math.cos(an)*70,H-380+Math.sin(an)*70,tx0+Math.cos(an)*110,H-340+Math.sin(an)*100);ctx.lineTo(tx0,H-355);ctx.fill()}}
+  }
+  for(const f of S.items)fruit(f);
+  for(const p of S.parts){ctx.globalAlpha=Math.max(0,p.l/.6);ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
+  // canasta
+  const bx=S.bx,by=H-70,bs=S.big>0?1.6:1;ctx.save();ctx.translate(bx,0);ctx.scale(bs,1);ctx.translate(-bx,0);if(IMG.ok){ctx.drawImage(IMG.basket,bx-75,by-30,150,70);ctx.restore()}else{ctx.fillStyle=K.basket;ctx.beginPath();ctx.moveTo(bx-62,by-18);ctx.lineTo(bx+62,by-18);ctx.lineTo(bx+46,by+30);ctx.lineTo(bx-46,by+30);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#7a4a1a';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(bx-58+i*4,by-4+i*12);ctx.lineTo(bx+58-i*4,by-4+i*12);ctx.stroke()}
+  ctx.fillStyle=K.rim;ctx.fillRect(bx-66,by-24,132,10);ctx.restore()}if(S.slow>0){ctx.fillStyle='#8ad0ff22';ctx.fillRect(0,0,W,H)}
+  if(S.flash>0){ctx.fillStyle=`rgba(255,60,90,${S.flash})`;ctx.fillRect(0,0,W,H)}
+  document.getElementById('sc').textContent=S.score;document.getElementById('bs').textContent=best;
+  document.getElementById('lv').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(3-Math.max(0,S.lives));
+}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state==='play')upd(dt);draw();requestAnimationFrame(loop)}
+function start(){reset();state='play';G.beep(600,.1)}
+function over(){state='over';const rec=S.score>best;if(rec){best=S.score;G.save('frutas-best',best)}
+  G.report('frutas',{s:S.score});G.show(ov,{title:G.t('¡Se acabó!','Game over!'),num:S.score,line:G.recLine(rec,best)},start)}
+G.show(ov,{title:G.t('Lluvia de frutas','Fruit rain'),text:G.t('Mueve la canasta con el dedo, el mouse o las flechas. Atrapa mango, lulo, guayaba y piña. ¡Cuidado con los cocos! Si se te cae una fruta, pierdes un corazón. La estrella agranda la canasta, el copo de nieve hace que todo caiga más lento y los corazones te devuelven una vida.','Move the basket with your finger, mouse or arrow keys. Catch mangoes, lulos, guavas and pineapples. Watch out for coconuts! Drop a fruit and you lose a heart. The star makes your basket huge, the snowflake slows everything down and hearts give you back a life.'),btn:G.t('¡Jugar!','Play!')},start);
+st.addEventListener('pointermove',e=>{const r=st.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*W});
+st.addEventListener('pointerdown',e=>{const r=st.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*W});
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key)){keys.l=1;tx=null}if(['ArrowRight','d','D'].includes(e.key)){keys.r=1;tx=null}});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.l=0;if(['ArrowRight','d','D'].includes(e.key))keys.r=0});
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

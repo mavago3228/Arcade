@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memoria tropical</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{display:grid;place-items:center;padding:12px;background:#0b2e22}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(100%,calc((100vh - 160px)),520px);aspect-ratio:1}
+.c{position:relative;border:0;padding:0;background:none;perspective:600px}
+.c i{position:absolute;inset:0;border-radius:16px;display:grid;place-items:center;backface-visibility:hidden;transition:transform .35s;font-style:normal;font-size:clamp(26px,7vw,48px)}
+.c .b{background:var(--back,#ff3d7f);box-shadow:inset 0 0 0 4px var(--edge,#ff86ad),0 4px 0 var(--shd,#a8124a);font-size:clamp(18px,4vw,28px);color:#fff;font-weight:800}
+.c .f{background:#f4fbe9;transform:rotateY(180deg);box-shadow:0 4px 0 #b9cdb0}
+.c.up .b,.c.peek .b{transform:rotateY(180deg)}.c.up .f,.c.peek .f{transform:rotateY(0)}
+.c.ok .f{background:var(--gold);box-shadow:0 4px 0 #b8862a}
+</style>
+</head><body>
+<div class="hud"><div class="big"><span id="mv">0</span> <span data-t="jugadas|moves">jugadas</span><small><span data-t="Mejor:|Best:">Mejor:</span> <span id="bs">—</span></small></div><div class="r big"><span id="tm">0</span> s<small><span data-t="Pares|Pairs">Pares</span> <span id="pr">0</span>/8</small></div></div>
+<div class="stage"><div class="grid" id="gr"></div><div class="ov" id="ov"></div></div>
+<script src="skins.js"></script>
+<script src="story.js"></script>
+<script src="base.js"></script>
+<script>
+{
+const K=G.skin('memoria');
+G.prog=()=>pairs;
+let SKI=0;try{SKI=(JSON.parse(localStorage.getItem('arcade-equip'))||{}).memoria||0}catch(e){}
+const FIMG={'🥭':'mango','🍍':'pina','🍌':'banano','🥥':'coco','🍉':'sandia','🍓':'fresa','🥑':'aguacate','🌽':'mazorca'};
+{const st=document.createElement('style');st.textContent=`.stage{background:${K.bg} url(img/memoria/leaves.png) center/600px repeat!important}
+.c .b{background:url(img/memoria/back${SKI}.png) center/100% 100% no-repeat!important;box-shadow:0 5px 0 var(--shd),0 8px 14px #0006!important;color:transparent!important}
+.c .f{background:url(img/memoria/front.png) center/100% 100% no-repeat!important;box-shadow:0 5px 0 #b9a77a,0 8px 14px #0005!important}
+.c.ok .f{background-image:url(img/memoria/front_ok.png)!important;box-shadow:0 5px 0 #b8862a,0 0 18px #ffd70099!important}
+.c .f img{width:86%;height:86%;object-fit:contain;filter:drop-shadow(0 3px 3px #0004)}`;document.head.appendChild(st);
+ for(const n of['back'+SKI,'front','front_ok','leaves',...Object.values(FIMG)]){const im=new Image();im.src='img/memoria/'+n+'.png'}}
+const symHTML=s=>SKI===0&&FIMG[s]?`<img src="img/memoria/${FIMG[s]}.png" alt="">`:s;
+const SYM=K.sym,R=document.documentElement.style;R.setProperty('--back',K.back);R.setProperty('--edge',K.edge);R.setProperty('--shd',K.shadow);
+const gr=document.getElementById('gr'),ov=document.getElementById('ov');
+let cards,open,moves,pairs,lock,t0,timer,best=G.best('memoria-best');
+const $=id=>document.getElementById(id);
+function hud(){$('mv').textContent=moves;$('pr').textContent=pairs;$('bs').textContent=best||'—'}
+function start(){
+  G.powers([{id:'eye',ic:'👁',n:['Ver todo','Peek'],c:1,fn:()=>{if(lock||open.length)return false;lock=true;[...gr.children].forEach(b=>b.classList.add('peek'));setTimeout(()=>{[...gr.children].forEach(b=>b.classList.remove('peek'));lock=false},1500)}},
+    {id:'pair',ic:'✨',n:['Encontrar pareja','Find a pair'],c:1,fn:()=>{if(lock||open.length)return false;const free=[...gr.children].filter(b=>!b.classList.contains('ok'));if(!free.length)return false;const sym=cards[free[0].dataset.i],two=free.filter(b=>cards[b.dataset.i]===sym);two.forEach(b=>b.classList.add('up','ok'));moves++;pairs++;if(!t0){t0=Date.now();timer=setInterval(()=>$('tm').textContent=Math.floor((Date.now()-t0)/1000),250)}hud();G.beep(784,.15);if(pairs===8)win()}}]);
+  cards=[...SYM,...SYM].map(s=>({s,r:Math.random()})).sort((a,b)=>a.r-b.r).map(o=>o.s);
+  open=[];moves=0;pairs=0;lock=false;t0=null;clearInterval(timer);$('tm').textContent=0;
+  gr.innerHTML=cards.map((s,i)=>`<button class="c" data-i="${i}" aria-label="${G.t('Carta','Card')} ${i+1}"><i class="b">?</i><i class="f">${symHTML(s)}</i></button>`).join('');hud();
+}
+gr.addEventListener('click',e=>{const b=e.target.closest('.c');if(!b||lock||b.classList.contains('up'))return;
+  if(!t0){t0=Date.now();timer=setInterval(()=>$('tm').textContent=Math.floor((Date.now()-t0)/1000),250)}
+  b.classList.add('up');open.push(b);G.beep(440,.06);
+  if(open.length===2){moves++;const[a,c]=open;
+    if(cards[a.dataset.i]===cards[c.dataset.i]){a.classList.add('ok');c.classList.add('ok');open=[];pairs++;G.beep(784,.15);if(pairs===8)win()}
+    else{lock=true;setTimeout(()=>{a.classList.remove('up');c.classList.remove('up');open=[];lock=false},800)}}
+  hud()});
+function win(){clearInterval(timer);const s=Math.floor((Date.now()-t0)/1000);const rec=!best||moves<best;if(rec){best=moves;G.save('memoria-best',best)}hud();
+  G.report('memoria',{low:moves,win:1});setTimeout(()=>G.show(ov,{title:G.t('¡Lo lograste!','You did it!'),num:moves+G.t(' jugadas',' moves'),line:G.recLine(rec,best,G.t(' jugadas',' moves')),text:G.t(`Encontraste los 8 pares en ${s} segundos.`,`You found all 8 pairs in ${s} seconds.`)},start),500)}
+start();
+G.show(ov,{title:G.t('Memoria tropical','Tropical memory'),text:G.t('Voltea dos cartas a la vez y encuentra los 8 pares de frutas. Gana quien lo logre en menos jugadas.','Flip two cards at a time and find the 8 fruit pairs. Try to do it in as few moves as possible.'),btn:G.t('¡Jugar!','Play!')},()=>{});
+}
+</script>
+</body></html>
