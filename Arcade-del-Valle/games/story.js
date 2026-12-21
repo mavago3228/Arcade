@@ -2,7 +2,7 @@
 // time = segundos para vencer al jefe (0 = hasta que termine el juego); cont = el juego sigue por rondas (perder una ronda no acaba el capítulo)
 const STORY=[
  {id:'colibri',img:'colibri-renders/colibri-renders/personaje/jefe_gavilan_tormenta.png',goal:500,hp:200,time:40,u:['puntos','points'],boss:['Gavilán Tormenta','Storm Hawk'],ic:'🦅',tt:['¡Nadie vuela más rápido que yo!','Nobody flies faster than me!']},
- {id:'frutas',goal:25,hp:25,time:45,u:['puntos','points'],boss:['Mono Ladrón','Thief Monkey'],ic:'🐒',tt:['¡Esas frutas son mías!','Those fruits are mine!']},
+ {id:'frutas',img:'lluvia-de-frutas-renders/frutas-renders/jefe/jefe_mono_ladron.png',goal:25,hp:25,time:45,u:['puntos','points'],boss:['Mono Ladrón','Thief Monkey'],ic:'🐒',tt:['¡Esas frutas son mías!','Those fruits are mine!']},
  {id:'culebra',goal:8,hp:8,time:60,u:['arepas','arepas'],boss:['Anaconda Real','Royal Anaconda'],ic:'🐍',tt:['¡Te voy a enrollar!','I’ll wrap you up!']},
  {id:'memoria',goal:4,hp:4,time:45,u:['pares','pairs'],boss:['Búho Olvidadizo','Forgetful Owl'],ic:'🦉',tt:['¿Dónde dejé esa carta?','Where did I leave that card?']},
  {id:'cangrejos',goal:10,hp:15,time:0,u:['puntos','points'],boss:['Rey Cangrejo','Crab King'],ic:'🦀',tt:['¡Ríndete ante mis tenazas!','Bow before my claws!']},
