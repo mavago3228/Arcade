@@ -108,17 +108,17 @@ G.pwGet=id=>((G._pw||[]).find(x=>x.id===id)||{}).c||0;
 // ===== Modo historia: misión, jefe final, victoria y derrota =====
 (()=>{const q=new URLSearchParams(location.search);if(!q.has('story')||typeof STORY==='undefined')return;
   const id=(location.pathname.split('/').pop()||'').replace('.html',''),ci=STORY.findIndex(c=>c.id===id);if(ci<0)return;
-  const ch=STORY[ci],T=(a)=>G.t(a[0],a[1]),up=m=>{try{parent.postMessage(m,'*')}catch(e){}};
+  const ch=STORY[ci],T=(a)=>G.t(a[0],a[1]),BI=ch.img?`<img src="../${ch.img}" alt="" style="width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle">`:ch.ic,up=m=>{try{parent.postMessage(m,'*')}catch(e){}};
   G.story=ch;let phase='goal',won=false,failed=false,tLeft=ch.time,lastHp=ch.hp,tauntT=5,prevNow=Date.now();
   const oc=G.choose;G.choose=(ov,o,opts)=>oc(ov,o,opts.slice(0,1));
   const bar=document.createElement('div');bar.className='sbar';document.body.prepend(bar);
   const prog=()=>{try{return G.prog?Math.max(0,+G.prog()||0):0}catch(e){return null}};
   function drawBar(p){if(phase==='goal'){const v=Math.min(ch.goal,p);bar.innerHTML=`<span class="sc">${G.t('Capítulo','Chapter')} ${ci+1}</span><span class="sm"></span><span class="sp"><i style="width:${v/ch.goal*100}%"></i></span><b>${v}/${ch.goal}</b>`;bar.querySelector('.sm').textContent=G.t('Misión: ','Mission: ')+ch.goal+' '+T(ch.u)}
-    else{const hp=Math.max(0,ch.hp-(p-ch.goal));bar.innerHTML=`<span class="bi">${ch.ic}</span><span class="sm"></span><span class="sp hp"><i style="width:${hp/ch.hp*100}%"></i></span><b>${hp}</b>${ch.time?`<span class="st">⏱ ${Math.ceil(tLeft)}</span>`:''}<span class="tt" hidden></span>`;bar.querySelector('.sm').textContent=T(ch.boss);
+    else{const hp=Math.max(0,ch.hp-(p-ch.goal));bar.innerHTML=`<span class="bi">${BI}</span><span class="sm"></span><span class="sp hp"><i style="width:${hp/ch.hp*100}%"></i></span><b>${hp}</b>${ch.time?`<span class="st">⏱ ${Math.ceil(tLeft)}</span>`:''}<span class="tt" hidden></span>`;bar.querySelector('.sm').textContent=T(ch.boss);
       if(hp<lastHp){const bi=bar.querySelector('.bi');bi.classList.add('hit');const d=document.createElement('span');d.className='dmg';d.textContent='−'+(lastHp-hp);bar.appendChild(d)}lastHp=hp}}
   function ovl(html){G.storyLock=true;__pz.set(true);let o=document.querySelector('.story-ov');if(!o){o=document.createElement('div');o.className='story-ov';document.body.appendChild(o)}o.hidden=false;o.innerHTML=html;return o}
   function close(){const o=document.querySelector('.story-ov');if(o)o.hidden=true;G.storyLock=false;__pz.set(false)}
-  function bossIntro(){phase='intro';G.beep(110,.6,'sawtooth',.06);const o=ovl(`<div class="scard"><div class="bigic shake">${ch.ic}</div><small>${G.t('¡Apareció el jefe final!','The final boss appears!')}</small><h2></h2><p class="q"></p><p></p><button class="go">${G.t('¡A pelear!','Fight!')}</button></div>`);
+  function bossIntro(){phase='intro';G.beep(110,.6,'sawtooth',.06);const o=ovl(`<div class="scard"><div class="bigic shake">${BI}</div><small>${G.t('¡Apareció el jefe final!','The final boss appears!')}</small><h2></h2><p class="q"></p><p></p><button class="go">${G.t('¡A pelear!','Fight!')}</button></div>`);
     o.querySelector('h2').textContent=T(ch.boss);o.querySelector('.q').textContent='«'+T(ch.tt)+'»';
     o.querySelectorAll('p')[1].textContent=G.t(`Quítale ${ch.hp} ${ch.u[0]} de vida`,`Take away ${ch.hp} ${ch.u[1]} of health`)+(ch.time?G.t(` en ${ch.time} segundos.`,` within ${ch.time} seconds.`):G.t(' antes de que termine el juego.',' before the game ends.'));
     const b=o.querySelector('button');b.onclick=()=>{phase='boss';tLeft=ch.time;prevNow=Date.now();close()};setTimeout(()=>b.focus(),60)}
@@ -127,7 +127,7 @@ G.pwGet=id=>((G._pw||[]).find(x=>x.id===id)||{}).c||0;
     o.querySelector('h2').textContent=G.t('¡Venciste a ','You beat ')+T(ch.boss)+'!';o.querySelector('p').textContent=G.t('Desbloqueaste este juego en el modo normal.','You unlocked this game in normal mode.');
     const b=o.querySelector('button');b.onclick=()=>up({type:'story-exit'});setTimeout(()=>b.focus(),60)}
   function fail(why){if(won||failed)return;failed=true;G.beep(130,.5,'sawtooth',.06);
-    const o=ovl(`<div class="scard"><div class="bigic">${phase==='goal'?'💫':ch.ic}</div><h2></h2><p></p><div class="opts"><button class="go">${G.t('Reintentar','Try again')}</button><button class="go alt">${G.t('Volver al mapa','Back to map')}</button></div></div>`);
+    const o=ovl(`<div class="scard"><div class="bigic">${phase==='goal'?'💫':BI}</div><h2></h2><p></p><div class="opts"><button class="go">${G.t('Reintentar','Try again')}</button><button class="go alt">${G.t('Volver al mapa','Back to map')}</button></div></div>`);
     o.querySelector('h2').textContent=phase==='goal'?G.t('No completaste la misión','Mission failed'):T(ch.boss)+G.t(' te ganó',' beat you');
     o.querySelector('p').textContent=why||G.t('¡No te rindas! Inténtalo otra vez.','Don’t give up! Try again.');
     const[b1,b2]=o.querySelectorAll('button');b1.onclick=()=>location.reload();b2.onclick=()=>up({type:'story-exit'});setTimeout(()=>b1.focus(),60)}
